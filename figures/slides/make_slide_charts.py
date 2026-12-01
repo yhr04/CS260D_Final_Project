@@ -6,8 +6,9 @@ Colours match the slide theme."""
 import numpy as np
 from matplotlib.figure import Figure
 
-BG, INK, MUTED, GRID = "#FAF9F5", "#1F2A2E", "#5B6468", "#E6E6E0"
-SLATE, TEAL, BROWN, MAUVE, NAVY = "#738C96", "#006E68", "#AD6D2D", "#925776", "#526882"
+BG, INK, MUTED, GRID = "#FFFFFF", "#1F2933", "#5B6670", "#E8ECEF"
+SLATE, TEAL, BROWN, MAUVE, NAVY = "#8BB8E8", "#2774AE", "#5F6B76", "#003B5C", "#8BB8E8"   # UCLA palette: ours blue, baselines grey
+GREYDOT = "#9AA5B1"
 OUT = "figures/slides/"
 FONT = {"family": "DejaVu Sans"}
 
@@ -16,7 +17,7 @@ def style(ax):
     ax.set_facecolor(BG)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
-    ax.spines["bottom"].set_color("#C9CBC4")
+    ax.spines["bottom"].set_color("#D5DCE2")
     ax.tick_params(colors=MUTED, labelsize=11, length=0)
     ax.yaxis.grid(True, color=GRID, lw=1)
     ax.set_axisbelow(True)
@@ -83,8 +84,8 @@ heads = [(1.15, "Square masks (training used 10–30%)"), (5.45, "Held-out regio
 y = np.array([0, 2.15, 3.15, 4.15, 6.45, 7.45, 8.45, 9.45], dtype=float)
 XMAX = 108
 for (name, clean, aug, _), yi in zip(rows, y):
-    ax.plot([clean, aug], [yi, yi], color="#C9CBC4", lw=3, zorder=2, solid_capstyle="round")
-    ax.scatter([clean], [yi], s=95, color=SLATE, zorder=3, edgecolor=BG, linewidth=1.5)
+    ax.plot([clean, aug], [yi, yi], color="#D5DCE2", lw=3, zorder=2, solid_capstyle="round")
+    ax.scatter([clean], [yi], s=95, color=GREYDOT, zorder=3, edgecolor=BG, linewidth=1.5)
     ax.scatter([aug], [yi], s=95, color=TEAL, zorder=4, edgecolor=BG, linewidth=1.5)
     for v, side in ((min(clean, aug), "left"), (max(clean, aug), "right")):
         is_aug = v == aug
@@ -100,7 +101,7 @@ ax.text(XMAX - 0.3, -0.95, "Aug − Clean", ha="right", va="center", fontsize=10
 ax.set_xlim(60, XMAX)
 ax.set_xticks(range(60, 101, 10), [str(v) for v in range(60, 101, 10)], fontsize=11, color=MUTED)
 ax.set_ylim(10.0, -1.4)
-ax.scatter([], [], s=95, color=SLATE, label="Dense-Clean (no masks in training)")
+ax.scatter([], [], s=95, color=GREYDOT, label="Dense-Clean (no masks in training)")
 ax.scatter([], [], s=95, color=TEAL, label="Dense-Aug (random squares in training)")
 ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, fontsize=11.5, labelcolor=INK,
           handletextpad=0.3, borderaxespad=0.1)
@@ -111,7 +112,7 @@ fig.savefig(OUT + "dense_baselines.png", dpi=333, facecolor=BG)
 # experiment pipeline (slide 6): four stages, left to right
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-DARK = "#123C40"
+DARK = "#003B5C"
 stages = [("1", "Dense model", ["ResNet-18 + CosFace", "481K CASIA photos", "square-augmented", "→ Dense-Aug"]),
           ("2", "Score weights", ["|w·∂ℓ/∂w| per photo", "512 clean photos", "512 masked photos", "3 scoring seeds"]),
           ("3", "Prune", ["50–90% per layer", "19 conv layers", "7 methods", "same weight budget"]),
@@ -125,12 +126,12 @@ w, gap, x0 = 2.62, 0.44, 0.08
 for k, (num, head, lines) in enumerate(stages):
     x = x0 + k * (w + gap)
     ax.add_patch(FancyBboxPatch((x, 0.15), w, 4.3, boxstyle="round,pad=0,rounding_size=0.12",
-                                facecolor="white", edgecolor="#D9DBD3", linewidth=1.5))
+                                facecolor="white", edgecolor="#D5DCE2", linewidth=1.5))
     ax.add_patch(FancyBboxPatch((x, 3.35), w, 1.1, boxstyle="round,pad=0,rounding_size=0.12",
                                 facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
     ax.add_patch(FancyBboxPatch((x, 3.35), w, 0.4, boxstyle="square,pad=0",
                                 facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
-    ax.text(x + 0.22, 3.9, num, color="#A9E0CA", fontsize=22, fontweight="bold", va="center", ha="left")
+    ax.text(x + 0.22, 3.9, num, color="#FFD100", fontsize=22, fontweight="bold", va="center", ha="left")
     ax.text(x + 0.62, 3.9, head, color="white", fontsize=14, fontweight="bold", va="center", ha="left")
     for i, line in enumerate(lines):
         ax.text(x + 0.2, 2.85 - i * 0.68, line, color=INK, fontsize=12.8, va="center", ha="left")
