@@ -27,7 +27,7 @@ stages = ["One-shot", "BN refresh only", "One epoch of fine-tuning"]
 series = [("OAGP (α = 0.5)", SLATE, [55.63, 82.08, 95.16]),
           ("Condition-Max", TEAL, [56.44, 83.07, 95.17]),
           ("Magnitude", BROWN, [86.68, 92.84, 95.18])]
-fig = Figure(figsize=(12, 3.4), facecolor=BG)          # element aspect 3.54 : 1
+fig = Figure(figsize=(9, 2.55), facecolor=BG)          # element aspect 3.54 : 1
 ax = fig.subplots()
 style(ax)
 x = np.arange(len(stages))
@@ -40,10 +40,10 @@ for k, (name, color, vals) in enumerate(series):
 ax.set_xticks(x, stages, fontsize=12.5, color=INK)
 ax.set_ylim(0, 104)
 ax.set_yticks(range(0, 101, 20))
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=3, frameon=False, fontsize=12,
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False, fontsize=12,
           handlelength=1.0, handleheight=1.0, labelcolor=INK)
 fig.tight_layout(pad=0.4)
-fig.savefig(OUT + "bn_refresh_70.png", dpi=250, facecolor=BG)
+fig.savefig(OUT + "bn_refresh_70.png", dpi=333, facecolor=BG)
 
 # slide 11: one-shot accuracy across sparsity
 sp = [50, 60, 70, 80, 90]
@@ -51,7 +51,7 @@ lines = [("Magnitude", BROWN, [94.93, 93.21, 86.68, 67.83, 58.58]),
          ("Occ-Taylor", MAUVE, [93.73, 79.25, 59.47, 58.91, 54.80]),
          ("Condition-Max", TEAL, [93.76, 78.79, 56.44, 57.36, 53.80]),
          ("OAGP (α = 0.5)", NAVY, [92.82, 73.25, 55.63, 54.63, 53.73])]
-fig = Figure(figsize=(12, 3.9), facecolor=BG)          # element aspect 3.06 : 1
+fig = Figure(figsize=(9, 2.925), facecolor=BG)          # element aspect 3.06 : 1
 ax = fig.subplots()
 style(ax)
 for name, color, vals in lines:
@@ -61,10 +61,10 @@ ax.set_xticks(sp, [f"{s}%" for s in sp], fontsize=12.5, color=INK)
 ax.set_xlim(47, 93)
 ax.set_ylim(50, 100)
 ax.set_xlabel("Weights pruned per eligible layer", fontsize=11.5, color=MUTED, labelpad=6)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=4, frameon=False, fontsize=12,
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.33), ncol=4, frameon=False, fontsize=12,
           labelcolor=INK)
 fig.tight_layout(pad=0.4)
-fig.savefig(OUT + "oneshot_sparsity.png", dpi=250, facecolor=BG)
+fig.savefig(OUT + "oneshot_sparsity.png", dpi=333, facecolor=BG)
 
 # dense baselines (seed 42, LFW): Dense-Clean vs Dense-Aug per condition, from results/baseline_table_seed42.md
 rows = [("Clean", 98.88, 98.72, "seen"),
@@ -72,7 +72,7 @@ rows = [("Clean", 98.88, 98.72, "seen"),
         ("Square 50%", 65.62, 90.65, "seen"),
         ("Eyes", 92.77, 96.93, "held"), ("Mouth + nose", 90.10, 96.02, "held"),
         ("Upper half", 92.00, 94.87, "held"), ("Lower half", 86.30, 94.83, "held")]
-fig = Figure(figsize=(12, 4.0), facecolor=BG)           # element aspect about 3 : 1
+fig = Figure(figsize=(9, 3.0), facecolor=BG)           # element aspect about 3 : 1
 ax = fig.subplots()
 style(ax)
 ax.yaxis.grid(False)
@@ -105,18 +105,18 @@ ax.scatter([], [], s=95, color=TEAL, label="Dense-Aug (random squares in trainin
 ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, fontsize=11.5, labelcolor=INK,
           handletextpad=0.3, borderaxespad=0.1)
 fig.tight_layout(pad=0.4)
-fig.subplots_adjust(left=0.13)
-fig.savefig(OUT + "dense_baselines.png", dpi=250, facecolor=BG)
+fig.subplots_adjust(left=0.15)
+fig.savefig(OUT + "dense_baselines.png", dpi=333, facecolor=BG)
 
 # experiment pipeline (slide 6): four stages, left to right
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 DARK = "#123C40"
-stages = [("1", "Dense model", ["ResNet-18 + CosFace", "481K CASIA photos", "random-square training", "one Dense-Aug model"]),
-          ("2", "Score weights", ["|w · ∂ℓ/∂w| per photo", "512 clean + 512 masked", "3 scoring seeds", "Magnitude: no photos"]),
-          ("3", "Prune", ["50–90% of each layer", "19 non-stem convs", "same budget, 7 methods", "main test at 50%"]),
-          ("4", "Recover + test", ["none / BN refresh / FT", "6,000 LFW pairs", "only the probe masked", "4 held-out regions"])]
-fig = Figure(figsize=(12, 4.6), facecolor=BG)
+stages = [("1", "Dense model", ["ResNet-18 + CosFace", "481K CASIA photos", "square-augmented", "→ Dense-Aug"]),
+          ("2", "Score weights", ["|w·∂ℓ/∂w| per photo", "512 clean photos", "512 masked photos", "3 scoring seeds"]),
+          ("3", "Prune", ["50–90% per layer", "19 conv layers", "7 methods", "same weight budget"]),
+          ("4", "Evaluate", ["none / BN / FT", "6,000 LFW pairs", "probe masked only", "4 held-out regions"])]
+fig = Figure(figsize=(10, 3.833), facecolor=BG)
 ax = fig.add_axes([0, 0, 1, 1])
 ax.set_xlim(0, 12)
 ax.set_ylim(0, 4.6)
@@ -130,12 +130,12 @@ for k, (num, head, lines) in enumerate(stages):
                                 facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
     ax.add_patch(FancyBboxPatch((x, 3.35), w, 0.4, boxstyle="square,pad=0",
                                 facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
-    ax.text(x + 0.22, 3.9, num, color="#A9E0CA", fontsize=26, fontweight="bold", va="center", ha="left")
-    ax.text(x + 0.62, 3.9, head, color="white", fontsize=15.5, fontweight="bold", va="center", ha="left")
+    ax.text(x + 0.22, 3.9, num, color="#A9E0CA", fontsize=22, fontweight="bold", va="center", ha="left")
+    ax.text(x + 0.62, 3.9, head, color="white", fontsize=14, fontweight="bold", va="center", ha="left")
     for i, line in enumerate(lines):
-        ax.text(x + 0.2, 2.85 - i * 0.68, line, color=INK, fontsize=13.5, va="center", ha="left")
+        ax.text(x + 0.2, 2.85 - i * 0.68, line, color=INK, fontsize=12.8, va="center", ha="left")
     if k < len(stages) - 1:
         ax.add_patch(FancyArrowPatch((x + w + 0.05, 2.3), (x + w + gap - 0.05, 2.3), arrowstyle="-|>",
                                      mutation_scale=22, color="#8A9196", linewidth=2))
-fig.savefig(OUT + "pipeline.png", dpi=250, facecolor=BG)
+fig.savefig(OUT + "pipeline.png", dpi=333, facecolor=BG)
 print("ok")
