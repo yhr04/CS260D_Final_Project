@@ -3,8 +3,12 @@
 Run from the repository root: python figures/slides/make_slide_charts.py
 Numbers are four-region LFW means over scoring seeds 42-44 from results/pruning/{oneshot_grid,bnrecal_grid,finetune_grid}.
 Colours match the slide theme."""
+import matplotlib
 import numpy as np
 from matplotlib.figure import Figure
+
+# Segoe UI is the closest installed match to the slides' Inter; DejaVu Sans fills in missing glyphs (∂, ℓ)
+matplotlib.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]
 
 BG, INK, MUTED, GRID = "#FFFFFF", "#1F2933", "#5B6670", "#E8ECEF"
 SLATE, TEAL, BROWN, MAUVE, NAVY = "#8BB8E8", "#2774AE", "#5F6B76", "#003B5C", "#8BB8E8"   # UCLA palette: ours blue, baselines grey
@@ -132,9 +136,9 @@ for k, (num, head, lines) in enumerate(stages):
     ax.add_patch(FancyBboxPatch((x, 3.35), w, 0.4, boxstyle="square,pad=0",
                                 facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
     ax.text(x + 0.22, 3.9, num, color="#FFD100", fontsize=22, fontweight="bold", va="center", ha="left")
-    ax.text(x + 0.62, 3.9, head, color="white", fontsize=14, fontweight="bold", va="center", ha="left")
+    ax.text(x + 0.62, 3.9, head, color="white", fontsize=15.5, fontweight="bold", va="center", ha="left")
     for i, line in enumerate(lines):
-        ax.text(x + 0.2, 2.85 - i * 0.68, line, color=INK, fontsize=12.8, va="center", ha="left")
+        ax.text(x + 0.2, 2.85 - i * 0.68, line, color=INK, fontsize=14.5, va="center", ha="left")
     if k < len(stages) - 1:
         ax.add_patch(FancyArrowPatch((x + w + 0.05, 2.3), (x + w + gap - 0.05, 2.3), arrowstyle="-|>",
                                      mutation_scale=22, color="#8A9196", linewidth=2))
