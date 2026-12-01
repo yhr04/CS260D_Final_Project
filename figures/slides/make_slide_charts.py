@@ -24,7 +24,7 @@ def style(ax):
 
 # slide 7: 70% sparsity, three stages (four-region LFW mean, mean over scoring seeds 42-44)
 stages = ["One-shot", "BN refresh only", "One epoch of fine-tuning"]
-series = [("OAGP α = 0.50", SLATE, [55.63, 82.08, 95.16]),
+series = [("OAGP (α = 0.5)", SLATE, [55.63, 82.08, 95.16]),
           ("Condition-Max", TEAL, [56.44, 83.07, 95.17]),
           ("Magnitude", BROWN, [86.68, 92.84, 95.18])]
 fig = Figure(figsize=(12, 3.4), facecolor=BG)          # element aspect 3.54 : 1
@@ -50,7 +50,7 @@ sp = [50, 60, 70, 80, 90]
 lines = [("Magnitude", BROWN, [94.93, 93.21, 86.68, 67.83, 58.58]),
          ("Occ-Taylor", MAUVE, [93.73, 79.25, 59.47, 58.91, 54.80]),
          ("Condition-Max", TEAL, [93.76, 78.79, 56.44, 57.36, 53.80]),
-         ("OAGP (α = 0.50)", NAVY, [92.82, 73.25, 55.63, 54.63, 53.73])]
+         ("OAGP (α = 0.5)", NAVY, [92.82, 73.25, 55.63, 54.63, 53.73])]
 fig = Figure(figsize=(12, 3.9), facecolor=BG)          # element aspect 3.06 : 1
 ax = fig.subplots()
 style(ax)
@@ -107,4 +107,35 @@ ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, 
 fig.tight_layout(pad=0.4)
 fig.subplots_adjust(left=0.13)
 fig.savefig(OUT + "dense_baselines.png", dpi=250, facecolor=BG)
+
+# experiment pipeline (slide 6): four stages, left to right
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+DARK = "#123C40"
+stages = [("1", "Dense model", ["ResNet-18 + CosFace", "481K CASIA photos", "random-square training", "one Dense-Aug model"]),
+          ("2", "Score weights", ["|w · ∂ℓ/∂w| per photo", "512 clean + 512 masked", "3 scoring seeds", "Magnitude: no photos"]),
+          ("3", "Prune", ["50–90% of each layer", "19 non-stem convs", "same budget, 7 methods", "main test at 50%"]),
+          ("4", "Recover + test", ["none / BN refresh / FT", "6,000 LFW pairs", "only the probe masked", "4 held-out regions"])]
+fig = Figure(figsize=(12, 4.6), facecolor=BG)
+ax = fig.add_axes([0, 0, 1, 1])
+ax.set_xlim(0, 12)
+ax.set_ylim(0, 4.6)
+ax.axis("off")
+w, gap, x0 = 2.62, 0.44, 0.08
+for k, (num, head, lines) in enumerate(stages):
+    x = x0 + k * (w + gap)
+    ax.add_patch(FancyBboxPatch((x, 0.15), w, 4.3, boxstyle="round,pad=0,rounding_size=0.12",
+                                facecolor="white", edgecolor="#D9DBD3", linewidth=1.5))
+    ax.add_patch(FancyBboxPatch((x, 3.35), w, 1.1, boxstyle="round,pad=0,rounding_size=0.12",
+                                facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
+    ax.add_patch(FancyBboxPatch((x, 3.35), w, 0.4, boxstyle="square,pad=0",
+                                facecolor=DARK if k != 1 else TEAL, edgecolor="none"))
+    ax.text(x + 0.22, 3.9, num, color="#A9E0CA", fontsize=26, fontweight="bold", va="center", ha="left")
+    ax.text(x + 0.62, 3.9, head, color="white", fontsize=15.5, fontweight="bold", va="center", ha="left")
+    for i, line in enumerate(lines):
+        ax.text(x + 0.2, 2.85 - i * 0.68, line, color=INK, fontsize=13.5, va="center", ha="left")
+    if k < len(stages) - 1:
+        ax.add_patch(FancyArrowPatch((x + w + 0.05, 2.3), (x + w + gap - 0.05, 2.3), arrowstyle="-|>",
+                                     mutation_scale=22, color="#8A9196", linewidth=2))
+fig.savefig(OUT + "pipeline.png", dpi=250, facecolor=BG)
 print("ok")
