@@ -65,4 +65,46 @@ ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=4, frameon=False
           labelcolor=INK)
 fig.tight_layout(pad=0.4)
 fig.savefig(OUT + "oneshot_sparsity.png", dpi=250, facecolor=BG)
+
+# dense baselines (seed 42, LFW): Dense-Clean vs Dense-Aug per condition, from results/baseline_table_seed42.md
+rows = [("Clean", 98.88, 98.72, "seen"),
+        ("Square 10%", 97.08, 98.77, "seen"), ("Square 30%", 83.73, 96.52, "seen"),
+        ("Square 50%", 65.62, 90.65, "seen"),
+        ("Eyes", 92.77, 96.93, "held"), ("Mouth + nose", 90.10, 96.02, "held"),
+        ("Upper half", 92.00, 94.87, "held"), ("Lower half", 86.30, 94.83, "held")]
+fig = Figure(figsize=(12, 4.0), facecolor=BG)           # element aspect about 3 : 1
+ax = fig.subplots()
+style(ax)
+ax.yaxis.grid(False)
+ax.xaxis.grid(True, color=GRID, lw=1)
+ax.spines["bottom"].set_visible(False)
+# top-down positions: a heading row above each group
+heads = [(1.15, "Square masks (training used 10–30%)"), (5.45, "Held-out regions (never seen in training)")]
+y = np.array([0, 2.15, 3.15, 4.15, 6.45, 7.45, 8.45, 9.45], dtype=float)
+XMAX = 108
+for (name, clean, aug, _), yi in zip(rows, y):
+    ax.plot([clean, aug], [yi, yi], color="#C9CBC4", lw=3, zorder=2, solid_capstyle="round")
+    ax.scatter([clean], [yi], s=95, color=SLATE, zorder=3, edgecolor=BG, linewidth=1.5)
+    ax.scatter([aug], [yi], s=95, color=TEAL, zorder=4, edgecolor=BG, linewidth=1.5)
+    for v, side in ((min(clean, aug), "left"), (max(clean, aug), "right")):
+        is_aug = v == aug
+        ax.text(v - 0.6 if side == "left" else v + 0.6, yi, f"{v:.1f}", ha="right" if side == "left" else "left",
+                va="center", fontsize=11, color=TEAL if is_aug else MUTED,
+                fontweight="bold" if is_aug else "normal")
+    ax.text(XMAX - 0.3, yi, f"{aug - clean:+.1f}".replace("-", "−"), ha="right", va="center", fontsize=11.5,
+            color=INK, fontweight="bold")
+ax.set_yticks(y, [r[0] for r in rows], fontsize=12, color=INK)
+for yh, label in heads:
+    ax.text(60.4, yh, label, ha="left", va="center", fontsize=11, color=TEAL, fontweight="bold")
+ax.text(XMAX - 0.3, -0.95, "Aug − Clean", ha="right", va="center", fontsize=10.5, color=MUTED)
+ax.set_xlim(60, XMAX)
+ax.set_xticks(range(60, 101, 10), [str(v) for v in range(60, 101, 10)], fontsize=11, color=MUTED)
+ax.set_ylim(10.0, -1.4)
+ax.scatter([], [], s=95, color=SLATE, label="Dense-Clean (no masks in training)")
+ax.scatter([], [], s=95, color=TEAL, label="Dense-Aug (random squares in training)")
+ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, fontsize=11.5, labelcolor=INK,
+          handletextpad=0.3, borderaxespad=0.1)
+fig.tight_layout(pad=0.4)
+fig.subplots_adjust(left=0.13)
+fig.savefig(OUT + "dense_baselines.png", dpi=250, facecolor=BG)
 print("ok")
