@@ -1,0 +1,20 @@
+{
+  "decoder": {
+    "pillow": "9.4.0",
+    "jpeg": "9.0"
+  },
+  "comparisons": {
+    "casia": {
+      "photos": 1024,
+      "decoded_pixel_sha256": "dc4377762d837711ffd90c71052d17fc7121a2b6676b1de81d88b2ccd2060181"
+    },
+    "scoring_seed43": {
+      "photos": 1024,
+      "decoded_pixel_sha256": "275f862f0ad0abbe2d9858adb8709f0f68d86673e2959de2a16b596ec51eb23b"
+    },
+    "scoring_seed44": {
+      "photos": 1024,
+      "decoded_pixel_sha256": "7c61ff5f74ccff23a87abb3180217537ecd61eaf2a886a8c0b8dd5cf64aae2d0"
+    }
+  }
+}

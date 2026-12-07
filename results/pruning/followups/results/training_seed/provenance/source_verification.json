@@ -1,0 +1,16 @@
+{
+  "source_archive_sha256": "5764fbc446245ce0d30d5a63e32bd7b24878827cfd24f0d04b3d462177e8d5f8",
+  "source_directory_sha256": "9b444c83cee7d0a125353b6228f57c4cbec0979c965e6066bd0f7e51c7f88be0",
+  "source_archive_bytes": 2723893755,
+  "raw_label_sha256": "5707a4d6ac0f6e0c9ce1e00fd92f483bfda43beaa1887dd76db7c35944b3688a",
+  "image_count": 490623,
+  "independent_sample_count": 256,
+  "sampled_indices_sha256": "b788c360e9d6a94ee415e3d3587f4ae06fcd7e5c981717fcb26c19b08ccc0d5a",
+  "sampled_pixel_sha256": "df9c2637743afc5271589b6f661bdfe641dfeb4232337978932bd26c73ed5ef1",
+  "reference_decoding": "repository numeric identity/photo sorting; ZipFile.read; Pillow RGB conversion",
+  "decoder": {
+    "pillow": "12.0.0",
+    "jpeg_version": "6.2",
+    "libjpeg_turbo": "3.1.2"
+  }
+}

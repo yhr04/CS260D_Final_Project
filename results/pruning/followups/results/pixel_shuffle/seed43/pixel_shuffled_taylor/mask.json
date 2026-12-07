@@ -1,0 +1,49 @@
+{
+  "backward_examples": 1024,
+  "budget": 1024,
+  "checkpoint_sha256": "d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3",
+  "device": "mps",
+  "inputs": {
+    "all_square_boxes": "ebcad4b9e3fa0d991f0721dd694477a5ff95b1b5ca889d9583f1ae8b53eb5c0d",
+    "calibration_metadata": "6bb382c0cb80c4e09ee66b859a6639b65ee75eef5c508f78ff20194a9b734566",
+    "image_array": "2a53e770637018c95d93b24c3babeb120f96a78c4ffd16be10fdd0ebdc078fbd",
+    "original_indices": "a7b4381d6e13d0b5a25579aabaff950c72fe316e697316a9546026313e4059df",
+    "shuffled_images": "ba7f7e7650a2d4cf8707bf5a0747b450a78ab0d5ae51284ff2bd5ee1ecec4084",
+    "training_labels": "5e66f09b9726e4572cd7ad8818e344353198207c35b6cad9a113146b4a2d083a"
+  },
+  "mask_sha256": "37cf4bb2ee495c1a59c56c57c74516889e98fdff8ea2733f6139360a2a4d765c",
+  "method": "pixel_shuffled_taylor",
+  "prunable_nonzero": 5578752,
+  "scoring_seconds": 42.19052520790137,
+  "scoring_seed": 43,
+  "sources": {
+    "faceverif": "7c8042fb2d54df35ab12877b3dc2ff4c4cf126209ead6d9330558040e02fb2b5",
+    "occlusion": "66643c77b800a2d736125df1ba4f7c949091e1190de942a98e57ba0148de5d8d",
+    "pipeline": "76dd5bac4d2d51f394093c9a94d521d014e747e71b2240be5e3930c0c451d522",
+    "protocol": "f03462c59e3dcc5d117145be8273fd69ce03fcbb8cc97776dbfd8ead057c1d47",
+    "pruning": "4b935789bfe703bafb682bbd407e03a13d19be01a9956f17e40397bb7b1a30a9",
+    "runner": "4cd0b860f3df41196a8972e03e185caf5d4c1680226f51a70bad101687e24b6d",
+    "transforms": "2e41cdd1a2fbd3d46f51e1e3c1cd8bf8bdfe41ea44de8046e1e09aaff03a1f80",
+    "utils": "7b62fdd8918386105c442d7d3dea5a8d96b4807ae81f21fc6a926f3809254fd9"
+  },
+  "sparsity": 0.5,
+  "training_seed": 42,
+  "versions": {
+    "cpu_count": 11,
+    "cuda_available": false,
+    "cuda_version": null,
+    "cudnn_version": null,
+    "gpu": null,
+    "gpu_memory_gb": null,
+    "matplotlib": "3.10.7",
+    "numpy": "1.26.2",
+    "pandas": "2.1.1",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.0",
+    "sklearn": "1.3.1",
+    "torch": "2.9.1",
+    "torch_threads": 3,
+    "torchvision": "0.24.1"
+  }
+}

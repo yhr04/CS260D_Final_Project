@@ -1,0 +1,135 @@
+{
+  "method": "occ_taylor_s43",
+  "checkpoint_sha256": "d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3",
+  "mask_sha256": "d27b235f0a71f8bce151a72df88a547ad6f1898724b7d7ac12c827af162be1ca",
+  "pairs_sha256": "5d95385f372c3a96e9467115398e39deb111facb98a4d7dc344c754bf12cb8f2",
+  "torch_version": "2.9.1",
+  "precision": "CPU fp32, flip-summed embeddings",
+  "metrics": [
+    {
+      "condition": "masked",
+      "fold": 0,
+      "pairs": 28,
+      "accuracy": 0.7857142857142857,
+      "threshold": 0.350946307182312
+    },
+    {
+      "condition": "masked",
+      "fold": 1,
+      "pairs": 26,
+      "accuracy": 0.7307692307692307,
+      "threshold": 0.34854498505592346
+    },
+    {
+      "condition": "masked",
+      "fold": 2,
+      "pairs": 22,
+      "accuracy": 0.7727272727272727,
+      "threshold": 0.34857186675071716
+    },
+    {
+      "condition": "masked",
+      "fold": 3,
+      "pairs": 26,
+      "accuracy": 0.7307692307692307,
+      "threshold": 0.3436950445175171
+    },
+    {
+      "condition": "masked",
+      "fold": 4,
+      "pairs": 28,
+      "accuracy": 0.8928571428571429,
+      "threshold": 0.34857186675071716
+    },
+    {
+      "condition": "neutral",
+      "fold": 0,
+      "pairs": 24,
+      "accuracy": 0.875,
+      "threshold": 0.35978251695632935
+    },
+    {
+      "condition": "neutral",
+      "fold": 1,
+      "pairs": 26,
+      "accuracy": 0.9230769230769231,
+      "threshold": 0.4457119405269623
+    },
+    {
+      "condition": "neutral",
+      "fold": 2,
+      "pairs": 20,
+      "accuracy": 0.95,
+      "threshold": 0.4698564410209656
+    },
+    {
+      "condition": "neutral",
+      "fold": 3,
+      "pairs": 28,
+      "accuracy": 0.8571428571428571,
+      "threshold": 0.43499523401260376
+    },
+    {
+      "condition": "neutral",
+      "fold": 4,
+      "pairs": 20,
+      "accuracy": 0.95,
+      "threshold": 0.4698564410209656
+    },
+    {
+      "condition": "sunglasses",
+      "fold": 0,
+      "pairs": 28,
+      "accuracy": 0.8571428571428571,
+      "threshold": 0.3533293902873993
+    },
+    {
+      "condition": "sunglasses",
+      "fold": 1,
+      "pairs": 32,
+      "accuracy": 0.8125,
+      "threshold": 0.3533293902873993
+    },
+    {
+      "condition": "sunglasses",
+      "fold": 2,
+      "pairs": 36,
+      "accuracy": 0.7222222222222222,
+      "threshold": 0.35501495003700256
+    },
+    {
+      "condition": "sunglasses",
+      "fold": 3,
+      "pairs": 38,
+      "accuracy": 0.868421052631579,
+      "threshold": 0.35310864448547363
+    },
+    {
+      "condition": "sunglasses",
+      "fold": 4,
+      "pairs": 32,
+      "accuracy": 1.0,
+      "threshold": 0.3533293902873993
+    }
+  ],
+  "summary": {
+    "masked": {
+      "fold_mean": 0.7825674325674326,
+      "fold_min": 0.7307692307692307,
+      "fold_max": 0.8928571428571429,
+      "pair_count": 130
+    },
+    "neutral": {
+      "fold_mean": 0.911043956043956,
+      "fold_min": 0.8571428571428571,
+      "fold_max": 0.95,
+      "pair_count": 118
+    },
+    "sunglasses": {
+      "fold_mean": 0.8520572263993318,
+      "fold_min": 0.7222222222222222,
+      "fold_max": 1.0,
+      "pair_count": 166
+    }
+  }
+}
