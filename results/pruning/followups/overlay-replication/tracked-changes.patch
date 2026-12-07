@@ -1,0 +1,212 @@
+diff --git a/src/occprune/data.py b/src/occprune/data.py
+index 6ccf5f5..fdcd11f 100644
+--- a/src/occprune/data.py
++++ b/src/occprune/data.py
+@@ -114,10 +114,18 @@ def build_casia_cache(zip_path, cache_dir, workers: int = 12, chunk: int = 4000,
+     return meta
+ 
+ 
++def load_casia_images(cache_dir):
++    p = casia_paths(cache_dir)
++    if p["images"].exists():
++        return np.load(p["images"], mmap_mode="r")
++    from .jpeg_cache import JpegArchiveImages
++    return JpegArchiveImages(p["images"].parent)
++
++
+ def load_casia(cache_dir) -> tuple[np.ndarray, np.ndarray]:
+     """(images memmap (N,112,112,3) uint8 read-only, labels (N,) int64)."""
+     p = casia_paths(cache_dir)
+-    return np.load(p["images"], mmap_mode="r"), np.load(p["labels"]).astype(np.int64)
++    return load_casia_images(cache_dir), np.load(p["labels"]).astype(np.int64)
+ 
+ 
+ # =============================================================================
+diff --git a/src/occprune/pipeline.py b/src/occprune/pipeline.py
+index 3c18baf..ef6d317 100644
+--- a/src/occprune/pipeline.py
++++ b/src/occprune/pipeline.py
+@@ -53,6 +53,7 @@ from .faceverif import (
+     save_conditions,
+ )
+ from .occlusion import sample_train_boxes
++from .protocol import file_sha256
+ from .training import build_model, epoch_batches, lr_lambda, make_loader, param_groups, train_step
+ from .transforms import preprocess
+ from .utils import Timer, ensure_dir, env_info, get_device, get_logger, load_config, load_json, resolve, save_json
+@@ -62,6 +63,13 @@ COLORS = {"Dense-Clean": "#4C72B0", "Dense-Aug": "#DD8452"}
+ CONFIG = "configs/default.yaml"
+ 
+ 
++def _save_checkpoint(state, path):
++    # A power interruption should leave the previous completed epoch resumable.
++    temporary = path.with_name(path.name + ".partial")
++    torch.save(state, temporary)
++    temporary.replace(path)
++
++
+ def _cfg_seed(cfg, seed):
+     cfg = cfg if cfg is not None else load_config(CONFIG)
+     return cfg, (seed if seed is not None else cfg["seed"])
+@@ -235,6 +243,8 @@ def run_dense(
+         cfg["train"]["epochs"] = epochs
+     tcfg, ocfg = cfg["train"], cfg["occlusion"]
+     name = run_name(mode, seed, tag)
++    split_seed = int(cfg["data"].get("split_seed", seed))
++    split_sha256 = file_sha256(casia_split_path(split_seed))
+     out_path = resolve(f"results/dense/{name}.json")
+     if skip_if_exists and out_path.exists():
+         print(f"[run_dense] {name}: result exists -> loading (skip_if_exists=False to retrain)")
+@@ -246,12 +256,12 @@ def run_dense(
+     logger.info(f"run {name} | device {dev} | gpu {env.get('gpu')} | torch {env.get('torch')}")
+ 
+     _, labels = load_casia(cfg["data"]["cache_dir"])
+-    split = load_casia_split(seed)
++    split = load_casia_split(split_seed)
+     check_casia_split(split, labels)
+     train_idx, ylab, n_cls = train_indices_and_labels(labels, split["holdout_ids"])
+     if max_train_images is not None:           # smoke tests only
+         train_idx = np.sort(np.random.default_rng(0).choice(train_idx, max_train_images, replace=False))
+-    vimgs, vpairs, vsame, vfold, vconds = _val_data(cfg, seed)
++    vimgs, vpairs, vsame, vfold, vconds = _val_data(cfg, split_seed)
+     ekw = embed_kwargs(cfg, dev)
+     logger.info(f"train {len(train_idx)} images / {n_cls} identities | val {len(vpairs)} pairs on "
+                 f"{len(split['holdout_ids'])} held-out identities | conditions {list(vconds)}")
+@@ -264,6 +274,7 @@ def run_dense(
+     g = torch.Generator().manual_seed(seed)            # batch order + flips
+     occ_rng = np.random.default_rng([seed, 7])         # training occlusion boxes
+     history, best, start_ep, train_time = [], {"score": -1.0, "epoch": -1}, 1, 0.0
++    ensure_dir("checkpoints")
+     ckpt_best = resolve(f"checkpoints/{name}.pt")
+     ckpt_last = resolve(f"checkpoints/{name}_last.pt")
+ 
+@@ -273,7 +284,7 @@ def run_dense(
+         head.load_state_dict(st["head"])
+         opt.load_state_dict(st["opt"])
+         sched.load_state_dict(st["sched"])
+-        g.set_state(st["g_state"])
++        g.set_state(st["g_state"].cpu())
+         occ_rng.bit_generator.state = st["occ_rng_state"]
+         history, best, start_ep, train_time = st["history"], st["best"], st["epoch"] + 1, st["train_time"]
+         logger.info(f"resumed from {ckpt_last.name}: epoch {st['epoch']} done, best epoch {best['epoch']}")
+@@ -329,10 +340,11 @@ def run_dense(
+         improved = score > best["score"]
+         if improved:
+             best = {"score": score, "epoch": ep}
+-            torch.save({"model": model.state_dict(), "head": head.state_dict(),
+-                        "meta": {"name": name, "mode": mode, "seed": seed, "epoch": ep, "val_acc": accs,
++            _save_checkpoint({"model": model.state_dict(), "head": head.state_dict(),
++                        "meta": {"name": name, "mode": mode, "seed": seed, "split_seed": split_seed,
++                                 "split_sha256": split_sha256, "epoch": ep, "val_acc": accs,
+                                  "n_classes": n_cls, "config": cfg}}, ckpt_best)
+-        torch.save({"model": model.state_dict(), "head": head.state_dict(), "opt": opt.state_dict(),
++        _save_checkpoint({"model": model.state_dict(), "head": head.state_dict(), "opt": opt.state_dict(),
+                     "sched": sched.state_dict(), "g_state": g.get_state(), "occ_rng_state": occ_rng.bit_generator.state,
+                     "history": history, "best": best, "epoch": ep, "train_time": train_time}, ckpt_last)
+         logger.info(f"[{mode}] ep {ep:02d}/{E} loss {rec['train_loss']:.4f} train_acc {rec['train_acc']:.4f} | val "
+@@ -342,7 +354,7 @@ def run_dense(
+     logger.info(f"training done: best epoch {best['epoch']} (val score {best['score']:.4f}), "
+                 f"pure train time {train_time / 60:.1f} min")
+     del opt, vimgs
+-    result = evaluate_checkpoint(ckpt_best, cfg, seed, logger=logger)
++    result = evaluate_checkpoint(ckpt_best, cfg, split_seed, logger=logger)
+     result.update({
+         "name": name, "method": METHOD_NAME[mode], "mode": mode, "seed": seed, "sparsity": 0.0,
+         "best_epoch": best["epoch"], "best_val_score": best["score"], "select_metric": tcfg["select_metric"],
+@@ -400,6 +412,8 @@ def train_diagnostics(model, head, cfg, seed, n_batches: int = 8, batch_size: in
+             x8 = torch.from_numpy(np.ascontiguousarray(images[sub[sl]])).to(dev).permute(0, 3, 1, 2)
+             y = torch.as_tensor(ylab[sub[sl]], device=dev)
+             x = preprocess(x8, None if cond == "clean" else boxes_all[sl], ocfg["fill"])
++            if dev.type == "mps" and not cfg["train"]["channels_last"]:
++                x = x.contiguous()
+             model.zero_grad(set_to_none=True)
+             logits, cos = head(model(x), y)            # fp32, no autocast
+             loss = F.cross_entropy(logits, y)
+diff --git a/src/occprune/protocol.py b/src/occprune/protocol.py
+index 592a1e9..da11888 100644
+--- a/src/occprune/protocol.py
++++ b/src/occprune/protocol.py
+@@ -43,7 +43,7 @@ def load_fixed_conditions(path, expected):
+ 
+ 
+ def verify_checkpoint_split(path, meta):
+-    seed = int(meta["seed"])
++    seed = int(meta.get("split_seed", meta["seed"]))
+     digest = file_sha256(path)
+     with np.load(path, allow_pickle=False) as z:
+         split = dict(z)
+diff --git a/src/occprune/prune_run.py b/src/occprune/prune_run.py
+index 895d142..e1eeee7 100644
+--- a/src/occprune/prune_run.py
++++ b/src/occprune/prune_run.py
+@@ -193,6 +193,12 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
+     if meta["mode"] != "aug":
+         raise ValueError("The pruning comparison requires the selected Dense-Aug checkpoint")
+     cfg, seed = copy.deepcopy(meta["config"]), int(meta["seed"])
++    split_seed = int(meta.get("split_seed", seed))
++    if dev.type == "mps":
++        # Use the same input/weight layout for the CUDA-trained reference
++        # checkpoint and the locally trained checkpoint during this comparison.
++        cfg["train"]["channels_last"] = False
++        dense.to(memory_format=torch.contiguous_format)
+     set_seed(seed, cfg["train"]["deterministic"])
+     if eval_batch_size is not None:
+         if eval_batch_size < 1:
+@@ -202,7 +208,7 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
+         raise ValueError("Unrecognised test set")
+     cache = resolve(cache_dir or cfg["data"]["cache_dir"])
+     cfg["data"]["cache_dir"] = str(cache)          # fine-tuning DataLoader reads the same cache
+-    split_path = resolve(split_path or casia_split_path(seed))
++    split_path = resolve(split_path or casia_split_path(split_seed))
+     images, labels = load_casia(cache)
+     if len(labels) != len(images) or images.shape[1:] != (112, 112, 3) or images.dtype != np.uint8:
+         raise ValueError("Expected aligned uint8 images and matching labels")
+@@ -218,8 +224,8 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
+     if len(np.unique(val_fold)) < 2:
+         raise ValueError("Validation requires multiple held-out folds")
+     mask_dir = resolve(masks_dir)
+-    val_expected = pair_conditions(len(val_pairs), occ["val_ratios"], [], dataset_seed(occ["val_seed"], f"casia{seed}"))
+-    val_mask_path = mask_dir / f"val_seed{seed}_pair_occlusions.npz"
++    val_expected = pair_conditions(len(val_pairs), occ["val_ratios"], [], dataset_seed(occ["val_seed"], f"casia{split_seed}"))
++    val_mask_path = mask_dir / f"val_seed{split_seed}_pair_occlusions.npz"
+     inputs = {"validation": (images, val_pairs, val_same, val_fold, load_fixed_conditions(val_mask_path, val_expected))}
+     mask_hashes = {"validation": file_sha256(val_mask_path)}
+     for name in test_sets:
+diff --git a/src/occprune/training.py b/src/occprune/training.py
+index 8620a7b..146e9bc 100644
+--- a/src/occprune/training.py
++++ b/src/occprune/training.py
+@@ -4,13 +4,14 @@ schedule, one CosFace training step and model construction."""
+ from __future__ import annotations
+ 
+ import math
++from pathlib import Path
+ 
+ import numpy as np
+ import torch
+ import torch.nn as nn
+ import torch.nn.functional as F
+ 
+-from .data import casia_paths
++from .data import casia_paths, load_casia_images
+ from .faceverif import CosFaceHead, build_face_resnet18
+ from .transforms import preprocess
+ from .utils import set_seed
+@@ -29,7 +30,7 @@ class MemmapBatches(torch.utils.data.Dataset):
+ 
+     def __getitem__(self, i):
+         if self.arr is None:
+-            self.arr = np.load(self.path, mmap_mode="r")
++            self.arr = load_casia_images(Path(self.path).parent)
+         return torch.from_numpy(np.ascontiguousarray(self.arr[self.batches[i]]))
+ 
+ 
+@@ -84,6 +85,8 @@ def train_step(model, head, opt, sched, x8, y, boxes, flip, cfg):
+     x = preprocess(x8, boxes, cfg["occlusion"]["fill"], flip)
+     if tcfg["channels_last"]:
+         x = x.contiguous(memory_format=torch.channels_last)
++    elif x.device.type == "mps":
++        x = x.contiguous()
+     with torch.autocast(device_type=x.device.type, dtype=dt, enabled=dt is not None):
+         emb = model(x)
+     logits, cos = head(emb, y)

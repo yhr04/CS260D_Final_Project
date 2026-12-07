@@ -1,0 +1,135 @@
+{
+  "accuracy": {
+    "clean_taylor": {
+      "clean": {
+        "mean_percent": 97.43888888888888,
+        "sd_across_seeds_pp": 0.24286103327104866
+      },
+      "eyes": {
+        "mean_percent": 90.72222222222221,
+        "sd_across_seeds_pp": 1.137410965176486
+      },
+      "mouth_nose": {
+        "mean_percent": 90.85555555555555,
+        "sd_across_seeds_pp": 0.6338448226965818
+      },
+      "upper_half": {
+        "mean_percent": 86.07777777777778,
+        "sd_across_seeds_pp": 0.3355481971231395
+      },
+      "lower_half": {
+        "mean_percent": 85.56111111111112,
+        "sd_across_seeds_pp": 0.6679848079887
+      },
+      "four_region_mean": {
+        "mean_percent": 88.30416666666667,
+        "sd_across_seeds_pp": 0.6759381340855972
+      }
+    },
+    "occ_taylor": {
+      "clean": {
+        "mean_percent": 97.81111111111112,
+        "sd_across_seeds_pp": 0.185841429818647
+      },
+      "eyes": {
+        "mean_percent": 95.3611111111111,
+        "sd_across_seeds_pp": 0.06735753140546012
+      },
+      "mouth_nose": {
+        "mean_percent": 94.42222222222222,
+        "sd_across_seeds_pp": 0.25621894572445075
+      },
+      "upper_half": {
+        "mean_percent": 91.12777777777778,
+        "sd_across_seeds_pp": 0.13877773329773999
+      },
+      "lower_half": {
+        "mean_percent": 93.78333333333335,
+        "sd_across_seeds_pp": 0.12018504251547327
+      },
+      "four_region_mean": {
+        "mean_percent": 93.67361111111113,
+        "sd_across_seeds_pp": 0.05209722037086628
+      }
+    },
+    "pixel_shuffled_taylor": {
+      "clean": {
+        "mean_percent": 77.64444444444445,
+        "sd_across_seeds_pp": 1.5262820961529477
+      },
+      "eyes": {
+        "mean_percent": 64.8611111111111,
+        "sd_across_seeds_pp": 1.7119135924888693
+      },
+      "mouth_nose": {
+        "mean_percent": 56.544444444444444,
+        "sd_across_seeds_pp": 0.4473171051866788
+      },
+      "upper_half": {
+        "mean_percent": 61.21666666666667,
+        "sd_across_seeds_pp": 0.5294126724756183
+      },
+      "lower_half": {
+        "mean_percent": 54.12777777777777,
+        "sd_across_seeds_pp": 0.14174834246859236
+      },
+      "four_region_mean": {
+        "mean_percent": 59.1875,
+        "sd_across_seeds_pp": 0.6825325592559275
+      }
+    }
+  },
+  "four_region_deltas": {
+    "pixel_shuffled_taylor_minus_clean_taylor": {
+      "mean_pp": -29.116666666666667,
+      "per_seed_pp": [
+        -29.1875,
+        -27.900000000000002,
+        -30.2625
+      ],
+      "conditional_paired_percentile_ci95_pp": [
+        -30.254201388888887,
+        -27.983020833333335
+      ]
+    },
+    "pixel_shuffled_taylor_minus_occ_taylor": {
+      "mean_pp": -34.486111111111114,
+      "per_seed_pp": [
+        -34.958333333333336,
+        -33.7,
+        -34.8
+      ],
+      "conditional_paired_percentile_ci95_pp": [
+        -35.54045138888888,
+        -33.39427083333334
+      ]
+    }
+  },
+  "kept_coordinate_jaccard": {
+    "clean_taylor_vs_occ_taylor": {
+      "per_seed": [
+        0.8861328922356266,
+        0.8891197577051339,
+        0.8843465115662439
+      ],
+      "mean": 0.886533053835668
+    },
+    "pixel_shuffled_taylor_vs_clean_taylor": {
+      "per_seed": [
+        0.4116580710437941,
+        0.409429042173462,
+        0.4085155734489955
+      ],
+      "mean": 0.4098675622220839
+    },
+    "pixel_shuffled_taylor_vs_occ_taylor": {
+      "per_seed": [
+        0.4149472142131032,
+        0.41159484794317136,
+        0.41293284864129287
+      ],
+      "mean": 0.4131583035991892
+    }
+  },
+  "bootstrap": "2000 pair-level, stratified by fold and match label; seeds and mask regions stay paired, thresholds fixed."
+}

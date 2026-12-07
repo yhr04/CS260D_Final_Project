@@ -1,0 +1,35 @@
+{
+  "upstream": "c927509a039ad9e74d15705f1af99a6a7ae7d3b7",
+  "eligible_annotated_identities": 48,
+  "per_cell_target": 3,
+  "attempted_records": 593,
+  "retrieval_status": {
+    "saved": 347,
+    "not_one_annotated_face": 66,
+    "http_400": 37,
+    "http_404": 87,
+    "ConnectionError": 20,
+    "http_403": 9,
+    "http_401": 3,
+    "ConnectTimeout": 2,
+    "http_429": 1,
+    "http_410": 3,
+    "ReadTimeout": 6,
+    "SSLError": 5,
+    "landmark_fit": 1,
+    "UnidentifiedImageError": 3,
+    "http_502": 1,
+    "landmarks_outside": 2
+  },
+  "saved_by_condition": {
+    "masked": 88,
+    "sunglasses": 115,
+    "neutral": 144
+  },
+  "preparation_environment": {
+    "python": "3.11.5",
+    "pillow": "9.4.0",
+    "numpy": "1.26.4",
+    "requests": "2.31.0"
+  }
+}

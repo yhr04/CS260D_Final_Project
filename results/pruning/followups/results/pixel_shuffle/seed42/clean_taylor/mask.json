@@ -1,0 +1,48 @@
+{
+  "backward_examples": 1024,
+  "budget": 1024,
+  "checkpoint_sha256": "d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3",
+  "device": "mps",
+  "inputs": {
+    "all_square_boxes": "76c4008d5c12650df0ced2363eec038b44c788c09a20c9d07f320052afc66f16",
+    "calibration_metadata": "f5b2ecba8e5d6accda5dbf61383f3e893167604a2d2fffe736ca056240b707dd",
+    "image_array": "a06a0af89905f3926b7d74fd166759096f2510233796e0ea93683cd3809b14c6",
+    "original_indices": "16e2c1ab299ef9c6a06e922e4bb74275a8bec711c38e4b19bee333481b23372f",
+    "training_labels": "d3ea4e398b48d4da379da85980182876a6f70af7f8efe7da3486ef122424a0e8"
+  },
+  "mask_sha256": "32d9e4838637aab116f9880d3480c6c40ed34cba13d8ce7eac4ec00708e3730f",
+  "method": "clean_taylor",
+  "prunable_nonzero": 5578752,
+  "scoring_seconds": 39.13814204186201,
+  "scoring_seed": 42,
+  "sources": {
+    "faceverif": "7c8042fb2d54df35ab12877b3dc2ff4c4cf126209ead6d9330558040e02fb2b5",
+    "occlusion": "66643c77b800a2d736125df1ba4f7c949091e1190de942a98e57ba0148de5d8d",
+    "pipeline": "76dd5bac4d2d51f394093c9a94d521d014e747e71b2240be5e3930c0c451d522",
+    "protocol": "f03462c59e3dcc5d117145be8273fd69ce03fcbb8cc97776dbfd8ead057c1d47",
+    "pruning": "4b935789bfe703bafb682bbd407e03a13d19be01a9956f17e40397bb7b1a30a9",
+    "runner": "4cd0b860f3df41196a8972e03e185caf5d4c1680226f51a70bad101687e24b6d",
+    "transforms": "2e41cdd1a2fbd3d46f51e1e3c1cd8bf8bdfe41ea44de8046e1e09aaff03a1f80",
+    "utils": "7b62fdd8918386105c442d7d3dea5a8d96b4807ae81f21fc6a926f3809254fd9"
+  },
+  "sparsity": 0.5,
+  "training_seed": 42,
+  "versions": {
+    "cpu_count": 11,
+    "cuda_available": false,
+    "cuda_version": null,
+    "cudnn_version": null,
+    "gpu": null,
+    "gpu_memory_gb": null,
+    "matplotlib": "3.10.7",
+    "numpy": "1.26.2",
+    "pandas": "2.1.1",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.0",
+    "sklearn": "1.3.1",
+    "torch": "2.9.1",
+    "torch_threads": 3,
+    "torchvision": "0.24.1"
+  }
+}

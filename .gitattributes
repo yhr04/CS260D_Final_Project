@@ -1,0 +1,4 @@
+# Preserve the byte-level checksums of archived follow-up artifacts on every platform.
+results/pruning/followups/** -text
+results/pruning/followups/**/*.csv whitespace=cr-at-eol
+results/pruning/followups/overlay-replication/tracked-changes.patch whitespace=-blank-at-eol

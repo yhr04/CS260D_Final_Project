@@ -1,0 +1,26 @@
+{
+  "source_commit": "c927509a039ad9e74d15705f1af99a6a7ae7d3b7",
+  "ids": 35,
+  "fold_sizes": [
+    7,
+    7,
+    7,
+    7,
+    7
+  ],
+  "available": 347,
+  "visual_exclusions": 48,
+  "duplicate_removals": [],
+  "n_unique_images": 242,
+  "images_by_condition": {
+    "masked": 65,
+    "sunglasses": 83,
+    "neutral": 94
+  },
+  "pairs_by_condition": {
+    "neutral": 118,
+    "masked": 130,
+    "sunglasses": 166
+  },
+  "pairs_sha256": "5d95385f372c3a96e9467115398e39deb111facb98a4d7dc344c754bf12cb8f2"
+}

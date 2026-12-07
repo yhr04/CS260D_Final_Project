@@ -6,6 +6,8 @@ We ask whether **parameter importance estimated on both clean and synthetically 
 occluded-face verification accuracy better than conventional criteria (magnitude, clean-gradient Taylor) when a
 ResNet-18 face model is pruned to the same sparsity with the same gradient-scoring budget.
 
+[Final report (PDF)](docs/CS260D_Final_Report.pdf) · [Three follow-up experiments](results/pruning/followups/README.md) · [Download the replication checkpoint and supplement](https://github.com/yhr04/CS260D_Final_Project/releases/tag/final-project-followups)
+
 ## Results and notebooks
 
 | Experiment | Read the results | Open the notebook |
@@ -30,7 +32,7 @@ For implementation details, see the [pruning scores and masks](src/occprune/prun
 **Main findings** (LFW, mean accuracy over four held-out facial occlusions, three scoring seeds; Dense-Aug 95.66%):
 
 1. **Occluded calibration data beats clean data for gradient-based importance.** Without fine-tuning, Occ-Taylor beat
-   Clean-Taylor by +6.2 / +11.5 / +4.8 pp at 50 / 60 / 70% sparsity (pair-level CIs above zero in 22–24 of 24 cells).
+   Clean-Taylor by 5.54, 12.62 and 5.28 percentage points on the four held-out facial regions at 50%, 60% and 70% sparsity, respectively (reported means rounded to two decimals).
    After one epoch of fine-tuning the gap shrinks to about +0.2 pp but never reverses.
 2. **Magnitude is the most robust one-shot criterion.** It kept 93.21% at 60% and 86.68% at 70%, while every Taylor
    variant fell below 80% and 60%.
@@ -39,7 +41,7 @@ For implementation details, see the [pruning scores and masks](src/occprune/prun
    60–70% (Occ-Taylor 59.5 → 83.1% at 70%). Magnitude still leads at every sparsity (92.8% at 70%), and Occ-Taylor still
    beats Clean-Taylor by +2.8 to +6.3 pp at 50–80%.
 4. **Fine-tuning erases most differences.** At 60–70% sparsity all methods except Random recover to 95.0–95.4%.
-5. **Fusing clean and occluded scores does not help.** OAGP-max beats α-weighted OAGP, validation picks α = 0.75–1
+5. **Score fusion gives no consistent gain over Occ-Taylor.** OAGP-max beats α-weighted OAGP, validation picks α = 0.75–1
    (mostly occluded), and OAGP-max ≈ Occ-Taylor. Clean and occluded importance are closely aligned (Spearman 0.96;
    79–89% of kept weights shared).
 6. **Choosing calibration photos matters little.** At 50% sparsity the best of six coreset-style selectors (Sieve-Streaming)
@@ -68,7 +70,10 @@ Project plan, experimental design and timeline: [`docs/PROJECT_PLAN.md`](docs/PR
 | E6 | OAGP α sweep {0, 0.25, 0.5, 0.75, 1} | done; OAGP-SNR and estimator ablations not run |
 | E7 | Three scoring seeds | done |
 | E8 / E10 | Calibration budget 256 / 512 / 1,024 and six photo selectors | done at 50% sparsity |
-| — | Not run: second dense training seed, fine-tuning seeds, AgeDB / CALFW / CPLFW for pruned models, E9 (Wanda), E11 (real occlusion) | listed as limitations |
+| E11 | Real masks and sunglasses on a 35-person ROF subset | [Seven methods, five identity-held-out folds](results/pruning/followups/results/real_occlusion/README.md) |
+| Follow-up | Taylor scoring with shuffled pixels | [Three matched controls on LFW](results/pruning/followups/results/pixel_shuffle/summary.md) |
+| Follow-up | Dense-Aug training seeds 42 and 43 | [50% one-shot comparison, three scoring seeds per checkpoint](results/pruning/followups/results/training_seed/summary.csv) |
+| — | Further experiments | Multiple fine-tuning seeds, AgeDB / CALFW / CPLFW for pruned models, E9 (Wanda) |
 
 ## Dense baseline results (seed 42, LFW verification accuracy, %)
 
@@ -144,13 +149,13 @@ Notebook 01 decodes them once into `data/cache/` (uint8 memmap, ~18.5 GB, ~1.5 m
 
 ## Trained models
 
-The dense checkpoints are not in git (`*.pt` is ignored). They are attached to the GitHub release
+The two original dense checkpoints are attached to the GitHub release
 [`dense-baselines-seed42`](https://github.com/yhr04/CS260D_Final_Project/releases/tag/dense-baselines-seed42);
 download them into `checkpoints/` instead of retraining:
 
 | File | Size | Needed for | SHA-256 |
 |---|---|---|---|
-| `dense_aug_seed42.pt` | 67 MB | **every pruning experiment** (shared starting point) | `d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3` |
+| `dense_aug_seed42.pt` | 67 MB | original sparsity sweep and seed-42 follow-ups | `d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3` |
 | `dense_clean_seed42.pt` | 67 MB | only to re-evaluate the Dense-Clean baseline | `abb4f24ca85f5970035eaef1eea56049a21d75c3c3381d395d6e112764408066` |
 
 ```bash
@@ -158,7 +163,7 @@ curl -L -o checkpoints/dense_aug_seed42.pt   https://github.com/yhr04/CS260D_Fin
 curl -L -o checkpoints/dense_clean_seed42.pt https://github.com/yhr04/CS260D_Final_Project/releases/download/dense-baselines-seed42/dense_clean_seed42.pt
 ```
 Check the hash with `certutil -hashfile checkpoints\dense_aug_seed42.pt SHA256` (Windows) or `sha256sum` (macOS/Linux).
-Each file holds the embedding network (`model`), the CosFace head (`head`, needed for gradient-based scoring)
+The independent [seed-43 checkpoint and evaluation instructions](results/pruning/followups/REPRODUCE.md#4-independent-training-checkpoint) are available for the 50% replication. Each file holds the embedding network (`model`), the CosFace head (`head`, needed for gradient-based scoring)
 and the training config (`meta`); load it with
 `occprune.pipeline.load_checkpoint("checkpoints/dense_aug_seed42.pt")`. Only load checkpoints from this
 release: `.pt` files are unpickled. The data (previous section) is still needed for evaluation and pruning.

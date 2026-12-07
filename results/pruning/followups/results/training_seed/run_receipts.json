@@ -1,0 +1,272 @@
+{
+  "training42_scoring42": {
+    "alpha": 0.5,
+    "budget": 1024,
+    "checkpoint_sha256": "d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3",
+    "device": "mps",
+    "environment": {
+      "cpu_count": 11,
+      "cuda_available": false,
+      "cuda_version": null,
+      "cudnn_version": null,
+      "gpu": null,
+      "gpu_memory_gb": null,
+      "matplotlib": "3.10.7",
+      "numpy": "1.26.2",
+      "pandas": "2.1.1",
+      "platform": "macOS-27.0-arm64-arm-64bit",
+      "processor": "arm",
+      "python": "3.12.0",
+      "sklearn": "1.3.1",
+      "torch": "2.9.1",
+      "torch_threads": 2,
+      "torchvision": "0.24.1"
+    },
+    "eval_mask_sha256": {
+      "lfw": "7d09e90500ee7ef1947064fb2447b28eb5f08b71cd417c61ee47fa942403392e",
+      "validation": "64c4ff32d3384eec57977c117b8192c6404f68412257434311596a566e18abe8"
+    },
+    "methods_run": [
+      "random",
+      "magnitude",
+      "clean_taylor",
+      "occ_taylor",
+      "mixed_taylor",
+      "oagp",
+      "oagp_max"
+    ],
+    "n_train_classes": 10361,
+    "n_train_images": 481210,
+    "scoring_seed": 42,
+    "selected_checkpoint_epoch": 20,
+    "sparsities": [
+      0.5
+    ],
+    "split_sha256": "9f4057a3cd3aa2a8d466886e4a27d575e8b39dce659931c9bc9a3fb625474c95"
+  },
+  "training42_scoring43": {
+    "alpha": 0.5,
+    "budget": 1024,
+    "checkpoint_sha256": "d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3",
+    "device": "mps",
+    "environment": {
+      "cpu_count": 11,
+      "cuda_available": false,
+      "cuda_version": null,
+      "cudnn_version": null,
+      "gpu": null,
+      "gpu_memory_gb": null,
+      "matplotlib": "3.10.7",
+      "numpy": "1.26.2",
+      "pandas": "2.1.1",
+      "platform": "macOS-27.0-arm64-arm-64bit",
+      "processor": "arm",
+      "python": "3.12.0",
+      "sklearn": "1.3.1",
+      "torch": "2.9.1",
+      "torch_threads": 2,
+      "torchvision": "0.24.1"
+    },
+    "eval_mask_sha256": {
+      "lfw": "7d09e90500ee7ef1947064fb2447b28eb5f08b71cd417c61ee47fa942403392e",
+      "validation": "64c4ff32d3384eec57977c117b8192c6404f68412257434311596a566e18abe8"
+    },
+    "methods_run": [
+      "random",
+      "magnitude",
+      "clean_taylor",
+      "occ_taylor",
+      "mixed_taylor",
+      "oagp",
+      "oagp_max"
+    ],
+    "n_train_classes": 10361,
+    "n_train_images": 481210,
+    "scoring_seed": 43,
+    "selected_checkpoint_epoch": 20,
+    "sparsities": [
+      0.5
+    ],
+    "split_sha256": "9f4057a3cd3aa2a8d466886e4a27d575e8b39dce659931c9bc9a3fb625474c95"
+  },
+  "training42_scoring44": {
+    "alpha": 0.5,
+    "budget": 1024,
+    "checkpoint_sha256": "d8248b5dda150101f1b80188ad58d5b9b23977abd1843e58657f0cd5ef001bc3",
+    "device": "mps",
+    "environment": {
+      "cpu_count": 11,
+      "cuda_available": false,
+      "cuda_version": null,
+      "cudnn_version": null,
+      "gpu": null,
+      "gpu_memory_gb": null,
+      "matplotlib": "3.10.7",
+      "numpy": "1.26.2",
+      "pandas": "2.1.1",
+      "platform": "macOS-27.0-arm64-arm-64bit",
+      "processor": "arm",
+      "python": "3.12.0",
+      "sklearn": "1.3.1",
+      "torch": "2.9.1",
+      "torch_threads": 2,
+      "torchvision": "0.24.1"
+    },
+    "eval_mask_sha256": {
+      "lfw": "7d09e90500ee7ef1947064fb2447b28eb5f08b71cd417c61ee47fa942403392e",
+      "validation": "64c4ff32d3384eec57977c117b8192c6404f68412257434311596a566e18abe8"
+    },
+    "methods_run": [
+      "random",
+      "magnitude",
+      "clean_taylor",
+      "occ_taylor",
+      "mixed_taylor",
+      "oagp",
+      "oagp_max"
+    ],
+    "n_train_classes": 10361,
+    "n_train_images": 481210,
+    "scoring_seed": 44,
+    "selected_checkpoint_epoch": 20,
+    "sparsities": [
+      0.5
+    ],
+    "split_sha256": "9f4057a3cd3aa2a8d466886e4a27d575e8b39dce659931c9bc9a3fb625474c95"
+  },
+  "training43_scoring42": {
+    "alpha": 0.5,
+    "budget": 1024,
+    "checkpoint_sha256": "f1f7148f45b771a6c9e7379dc6fc15e760f1ee45364ddf277f6891251952f425",
+    "device": "mps",
+    "environment": {
+      "cpu_count": 11,
+      "cuda_available": false,
+      "cuda_version": null,
+      "cudnn_version": null,
+      "gpu": null,
+      "gpu_memory_gb": null,
+      "matplotlib": "3.10.7",
+      "numpy": "1.26.2",
+      "pandas": "2.1.1",
+      "platform": "macOS-27.0-arm64-arm-64bit",
+      "processor": "arm",
+      "python": "3.12.0",
+      "sklearn": "1.3.1",
+      "torch": "2.9.1",
+      "torch_threads": 2,
+      "torchvision": "0.24.1"
+    },
+    "eval_mask_sha256": {
+      "lfw": "7d09e90500ee7ef1947064fb2447b28eb5f08b71cd417c61ee47fa942403392e",
+      "validation": "64c4ff32d3384eec57977c117b8192c6404f68412257434311596a566e18abe8"
+    },
+    "methods_run": [
+      "random",
+      "magnitude",
+      "clean_taylor",
+      "occ_taylor",
+      "mixed_taylor",
+      "oagp",
+      "oagp_max"
+    ],
+    "n_train_classes": 10361,
+    "n_train_images": 481210,
+    "scoring_seed": 42,
+    "selected_checkpoint_epoch": 20,
+    "sparsities": [
+      0.5
+    ],
+    "split_sha256": "9f4057a3cd3aa2a8d466886e4a27d575e8b39dce659931c9bc9a3fb625474c95"
+  },
+  "training43_scoring43": {
+    "alpha": 0.5,
+    "budget": 1024,
+    "checkpoint_sha256": "f1f7148f45b771a6c9e7379dc6fc15e760f1ee45364ddf277f6891251952f425",
+    "device": "mps",
+    "environment": {
+      "cpu_count": 11,
+      "cuda_available": false,
+      "cuda_version": null,
+      "cudnn_version": null,
+      "gpu": null,
+      "gpu_memory_gb": null,
+      "matplotlib": "3.10.7",
+      "numpy": "1.26.2",
+      "pandas": "2.1.1",
+      "platform": "macOS-27.0-arm64-arm-64bit",
+      "processor": "arm",
+      "python": "3.12.0",
+      "sklearn": "1.3.1",
+      "torch": "2.9.1",
+      "torch_threads": 2,
+      "torchvision": "0.24.1"
+    },
+    "eval_mask_sha256": {
+      "lfw": "7d09e90500ee7ef1947064fb2447b28eb5f08b71cd417c61ee47fa942403392e",
+      "validation": "64c4ff32d3384eec57977c117b8192c6404f68412257434311596a566e18abe8"
+    },
+    "methods_run": [
+      "random",
+      "magnitude",
+      "clean_taylor",
+      "occ_taylor",
+      "mixed_taylor",
+      "oagp",
+      "oagp_max"
+    ],
+    "n_train_classes": 10361,
+    "n_train_images": 481210,
+    "scoring_seed": 43,
+    "selected_checkpoint_epoch": 20,
+    "sparsities": [
+      0.5
+    ],
+    "split_sha256": "9f4057a3cd3aa2a8d466886e4a27d575e8b39dce659931c9bc9a3fb625474c95"
+  },
+  "training43_scoring44": {
+    "alpha": 0.5,
+    "budget": 1024,
+    "checkpoint_sha256": "f1f7148f45b771a6c9e7379dc6fc15e760f1ee45364ddf277f6891251952f425",
+    "device": "mps",
+    "environment": {
+      "cpu_count": 11,
+      "cuda_available": false,
+      "cuda_version": null,
+      "cudnn_version": null,
+      "gpu": null,
+      "gpu_memory_gb": null,
+      "matplotlib": "3.10.7",
+      "numpy": "1.26.2",
+      "pandas": "2.1.1",
+      "platform": "macOS-27.0-arm64-arm-64bit",
+      "processor": "arm",
+      "python": "3.12.0",
+      "sklearn": "1.3.1",
+      "torch": "2.9.1",
+      "torch_threads": 2,
+      "torchvision": "0.24.1"
+    },
+    "eval_mask_sha256": {
+      "lfw": "7d09e90500ee7ef1947064fb2447b28eb5f08b71cd417c61ee47fa942403392e",
+      "validation": "64c4ff32d3384eec57977c117b8192c6404f68412257434311596a566e18abe8"
+    },
+    "methods_run": [
+      "random",
+      "magnitude",
+      "clean_taylor",
+      "occ_taylor",
+      "mixed_taylor",
+      "oagp",
+      "oagp_max"
+    ],
+    "n_train_classes": 10361,
+    "n_train_images": 481210,
+    "scoring_seed": 44,
+    "selected_checkpoint_epoch": 20,
+    "sparsities": [
+      0.5
+    ],
+    "split_sha256": "9f4057a3cd3aa2a8d466886e4a27d575e8b39dce659931c9bc9a3fb625474c95"
+  }
+}
