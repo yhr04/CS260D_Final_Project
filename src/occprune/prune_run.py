@@ -20,10 +20,17 @@ mixed_taylor = mean(clean_A, occ_B); oagp / oagp_max combine clean_A and occ_B.
 Mixed, OAGP and OAGP-max therefore see exactly the same 1024 views; they differ only in how the
 two conditions are combined. Halves A-clean / B-occluded are the draws of the first team run.
 
+Optional control methods (not run by default) score the same originals as clean_taylor after
+destroying their face structure, keeping each photo's colours and identity label:
+    shuffled_taylor  pixel positions permuted independently within each photo                B
+    noise_taylor     Gaussian pixels with each photo's own per-channel mean and std             B
+
 Optional BN recalibration (`bn_recal_images` > 0): after the one-shot evaluation, a copy of each
 pruned model gets its BatchNorm running statistics re-estimated on N training images (forward passes
 only, no weight update) and is evaluated again as stage "bn_recal". The same N images (Dense-Aug
 augmentation, seeded by the checkpoint seed) are used for every method, sparsity and scoring seed.
+With `bn_recal_draws` = D > 1 the refresh is repeated on D - 1 further independent draws of N images
+(seeds checkpoint seed + 1000 k); each extra draw is stage "bn_recal_d<seed>" under "bn_recal_draws".
 
 Results land in a NEW output directory: result.json, calibration.npz, pair_similarities.npz and,
 unless disabled, masks.npz and condition_scores.npz (large, git-ignored).
@@ -55,15 +62,46 @@ from .training import amp_dtype, epoch_batches, lr_lambda, make_loader, param_gr
 from .utils import Timer, env_info, get_device, load_config, resolve, save_json, set_seed
 
 METHODS = ("random", "magnitude", "clean_taylor", "occ_taylor", "mixed_taylor", "oagp", "oagp_max")
+CONTROL_METHODS = ("shuffled_taylor", "noise_taylor")
+ALL_METHODS = METHODS + CONTROL_METHODS
 METHOD_LABEL = {"random": "Random", "magnitude": "Magnitude", "clean_taylor": "Clean-Taylor",
-                "occ_taylor": "Occ-Taylor", "mixed_taylor": "Mixed-Taylor", "oagp": "OAGP", "oagp_max": "OAGP-max"}
+                "occ_taylor": "Occ-Taylor", "mixed_taylor": "Mixed-Taylor", "oagp": "OAGP", "oagp_max": "OAGP-max",
+                "shuffled_taylor": "Shuffled-Taylor", "noise_taylor": "Noise-Taylor"}
 BANKS_USED = {"random": (), "magnitude": (), "clean_taylor": ("clean_A", "clean_B"),
               "occ_taylor": ("occ_A", "occ_B"), "mixed_taylor": ("clean_A", "occ_B"),
-              "oagp": ("clean_A", "occ_B"), "oagp_max": ("clean_A", "occ_B")}
+              "oagp": ("clean_A", "occ_B"), "oagp_max": ("clean_A", "occ_B"),
+              "shuffled_taylor": ("shuf_A", "shuf_B"), "noise_taylor": ("noise_A", "noise_B")}
+BANK_ORDER = ("clean_A", "occ_B", "clean_B", "occ_A", "shuf_A", "shuf_B", "noise_A", "noise_B")
+RANDOMIZED_STREAM = {"shuffled": 21, "noise": 22}
 
 
 def sparsity_key(s: float) -> str:
     return f"s{float(s):g}"
+
+
+def randomized_images(images, indices, kind, scoring_seed) -> np.ndarray:
+    """uint8 copies of `images[indices]` that keep each photo's colours but lose its face structure.
+
+    shuffled: one independent permutation of the pixel positions per photo (RGB triples move together).
+    noise: i.i.d. Gaussian pixels with the photo's own per-channel mean and std, rounded and clipped to 0-255.
+    Each photo's stream depends only on (scoring seed, kind, original row index).
+    """
+    out = np.empty((len(indices), *images.shape[1:]), dtype=np.uint8)
+    for k, i in enumerate(indices):
+        flat = np.asarray(images[i]).reshape(-1, images.shape[-1])
+        rng = np.random.default_rng([scoring_seed, RANDOMIZED_STREAM[kind], int(i)])
+        if kind == "shuffled":
+            new = flat[rng.permutation(len(flat))]
+        else:
+            x = flat.astype(np.float64)
+            new = np.clip(np.rint(rng.standard_normal(x.shape) * x.std(0) + x.mean(0)), 0, 255).astype(np.uint8)
+        out[k] = new.reshape(images.shape[1:])
+    return out
+
+
+def bn_draw_seeds(seed: int, draws: int) -> list[int]:
+    """Draw 0 reuses the checkpoint seed (the original refresh); extra draws use seed + 1000 k."""
+    return [seed + 1000 * k for k in range(draws)]
 
 
 def _method_scores(method, model, banks, alpha, scoring_seed):
@@ -71,7 +109,7 @@ def _method_scores(method, model, banks, alpha, scoring_seed):
         return random_scores(model, scoring_seed)
     if method == "magnitude":
         return magnitude_scores(model)
-    if method in ("clean_taylor", "occ_taylor", "mixed_taylor"):
+    if method in ("clean_taylor", "occ_taylor", "mixed_taylor", *CONTROL_METHODS):
         return mean_banks(*(banks[b] for b in BANKS_USED[method]))
     agg = "alpha_weighted" if method == "oagp" else "condition_max"
     return condition_scores(banks["clean_A"], banks["occ_B"], method=agg, alpha=alpha)
@@ -161,7 +199,8 @@ def recalibrate_bn_(model, images, idx, cfg, seed, dev) -> dict:
 def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache_dir=None, split_path=None,
                 masks_dir="results/masks", data_label="CASIA-WebFace", alpha=None, budget=None,
                 scoring_seed=42, ft_epochs=None, ft_lr=None, ft_warmup_steps=None, device="auto",
-                eval_batch_size=None, test_sets=(), save_banks=True, save_masks=True, bn_recal_images=None):
+                eval_batch_size=None, test_sets=(), save_banks=True, save_masks=True, bn_recal_images=None,
+                bn_recal_draws=1):
     """Run every (method, sparsity) on validation (+ `test_sets` once settings are fixed).
 
     Defaults for alpha / budget / ft_* come from the `prune` section of configs/default.yaml.
@@ -181,8 +220,10 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
         raise FileExistsError(f"Choose a new output directory: {out}")
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Selected Dense-Aug checkpoint with model + CosFace head required: {checkpoint}")
-    if not methods or set(methods) - set(METHODS) or len(set(methods)) != len(methods):
-        raise ValueError(f"methods must be distinct names from {METHODS}")
+    if not methods or set(methods) - set(ALL_METHODS) or len(set(methods)) != len(methods):
+        raise ValueError(f"methods must be distinct names from {ALL_METHODS}")
+    if bn_recal_draws < 1 or (bn_recal_draws > 1 and not bn_recal_images):
+        raise ValueError("bn_recal_draws must be at least 1, and extra draws need bn_recal_images > 0")
     if not sparsities or any(not 0 <= s <= 1 for s in sparsities):
         raise ValueError("sparsities must lie in [0,1]")
     if not 0 <= alpha <= 1 or ft_epochs < 0 or ft_lr <= 0 or ft_warmup_steps < 0 or bn_recal_images < 0:
@@ -193,6 +234,7 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
     if meta["mode"] != "aug":
         raise ValueError("The pruning comparison requires the selected Dense-Aug checkpoint")
     cfg, seed = copy.deepcopy(meta["config"]), int(meta["seed"])
+    split_seed = int(meta.get("split_seed", seed))   # training-seed replications keep the seed-42 identity split
     set_seed(seed, cfg["train"]["deterministic"])
     if eval_batch_size is not None:
         if eval_batch_size < 1:
@@ -202,7 +244,7 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
         raise ValueError("Unrecognised test set")
     cache = resolve(cache_dir or cfg["data"]["cache_dir"])
     cfg["data"]["cache_dir"] = str(cache)          # fine-tuning DataLoader reads the same cache
-    split_path = resolve(split_path or casia_split_path(seed))
+    split_path = resolve(split_path or casia_split_path(split_seed))
     images, labels = load_casia(cache)
     if len(labels) != len(images) or images.shape[1:] != (112, 112, 3) or images.dtype != np.uint8:
         raise ValueError("Expected aligned uint8 images and matching labels")
@@ -212,14 +254,18 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
     if n_cls != meta["n_classes"]:
         raise ValueError("Training label remapping does not match the CosFace checkpoint")
     occ = cfg["occlusion"]
-    recal_idx = bn_recal_indices(train_idx, bn_recal_images, seed) if bn_recal_images else None
+    bn_seeds = bn_draw_seeds(seed, bn_recal_draws) if bn_recal_images else []
+    recal_idx = {s: bn_recal_indices(train_idx, bn_recal_images, s) for s in bn_seeds}
+
+    def bn_stage(s):
+        return "bn_recal" if s == seed else f"bn_recal_d{s}"
     first, second, boxes_first, boxes_second = calibration_draw(train_idx, budget, scoring_seed, occ["train_ratio"])
     val_pairs, val_same, val_fold = split["val_pairs"], split["val_issame"], split["fold"]
     if len(np.unique(val_fold)) < 2:
         raise ValueError("Validation requires multiple held-out folds")
     mask_dir = resolve(masks_dir)
-    val_expected = pair_conditions(len(val_pairs), occ["val_ratios"], [], dataset_seed(occ["val_seed"], f"casia{seed}"))
-    val_mask_path = mask_dir / f"val_seed{seed}_pair_occlusions.npz"
+    val_expected = pair_conditions(len(val_pairs), occ["val_ratios"], [], dataset_seed(occ["val_seed"], f"casia{split_seed}"))
+    val_mask_path = mask_dir / f"val_seed{split_seed}_pair_occlusions.npz"
     inputs = {"validation": (images, val_pairs, val_same, val_fold, load_fixed_conditions(val_mask_path, val_expected))}
     mask_hashes = {"validation": file_sha256(val_mask_path)}
     for name in test_sets:
@@ -235,20 +281,22 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
     result = {
         "data_label": data_label, "checkpoint": checkpoint.name, "checkpoint_sha256": file_sha256(checkpoint),
         "checkpoint_metadata": meta, "config": cfg, "device": str(dev), "environment": env_info(),
-        "split_sha256": split_hash, "eval_mask_sha256": mask_hashes,
+        "split_seed": split_seed, "split_sha256": split_hash, "eval_mask_sha256": mask_hashes,
         "n_train_images": len(train_idx), "n_train_classes": n_cls,
         "scoring_seed": scoring_seed, "fine_tuning_seed": seed,
         "methods_run": list(methods), "sparsities": list(sparsities), "alpha": alpha, "budget": budget,
         "fine_tuning": {"epochs": ft_epochs, "lr": ft_lr, "warmup_steps": ft_warmup_steps,
                         "schedule": "linear warm-up then per-step cosine to 0; masks re-applied after every step"},
-        "bn_recalibration": {"images": int(bn_recal_images), "seed": seed,
+        "bn_recalibration": {"images": int(bn_recal_images), "seed": seed, "draw_seeds": bn_seeds,
                              "procedure": "reset running stats, cumulative average over Dense-Aug-augmented "
                                           "training views in train mode; no weight update"},
         "calibration": {"originals": budget, "half_size": budget // 2,
                         "estimator": "per-example absolute CosFace Taylor, BN in eval mode, fp32",
                         "normalization": "OAGP: per condition and layer, divide by mean + 1e-12",
                         "banks": {"clean_A": "half A clean", "clean_B": "half B clean",
-                                  "occ_A": "half A occluded", "occ_B": "half B occluded"},
+                                  "occ_A": "half A occluded", "occ_B": "half B occluded",
+                                  "shuf_A": "half A pixel-shuffled", "shuf_B": "half B pixel-shuffled",
+                                  "noise_A": "half A per-photo Gaussian noise", "noise_B": "half B per-photo Gaussian noise"},
                         "bank_seconds": {}},
         "methods": {},
     }
@@ -268,12 +316,15 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
         return entry
 
     result["dense"] = evaluate(dense, dense_head, None, "dense")
-    if bn_recal_images:
+    for s in bn_seeds:
         # control: recalibrating the unpruned model should leave it (almost) unchanged
         control = copy.deepcopy(dense)
-        recal_info = recalibrate_bn_(control, images, recal_idx, cfg, seed, dev)
-        result["dense_bn_recal"] = {"bn_recalibration": recal_info,
-                                    **evaluate(control.eval(), dense_head, None, "dense_bn_recal")}
+        recal_info = recalibrate_bn_(control, images, recal_idx[s], cfg, s, dev)
+        entry = {"bn_recalibration": recal_info, **evaluate(control.eval(), dense_head, None, f"dense_{bn_stage(s)}")}
+        if s == seed:
+            result["dense_bn_recal"] = entry
+        else:
+            result.setdefault("dense_bn_recal_draws", {})[bn_stage(s)] = entry
         del control
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".pruning-", dir=out.parent) as tmp:
@@ -285,15 +336,21 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
 
         # ---- the four shared Taylor banks, only those some selected method needs
         needed = {b for m in methods for b in BANKS_USED[m]}
-        views = {"clean_A": (first, None), "clean_B": (second, None),
-                 "occ_A": (first, boxes_first), "occ_B": (second, boxes_second)}
+        views = {"clean_A": (first, None, None), "clean_B": (second, None, None),
+                 "occ_A": (first, boxes_first, None), "occ_B": (second, boxes_second, None),
+                 "shuf_A": (first, None, "shuffled"), "shuf_B": (second, None, "shuffled"),
+                 "noise_A": (first, None, "noise"), "noise_B": (second, None, "noise")}
         banks = {}
         scoring_model = copy.deepcopy(dense).to(memory_format=torch.contiguous_format)
-        for b in ("clean_A", "occ_B", "clean_B", "occ_A"):
+        for b in BANK_ORDER:
             if b in needed:
-                idx, bx = views[b]
+                idx, bx, kind = views[b]
+                if kind:   # randomized copies of the same originals, same identity targets
+                    src, lab, rows = randomized_images(images, idx, kind, scoring_seed), remapped[idx], np.arange(len(idx))
+                else:
+                    src, lab, rows = images, remapped, idx
                 with Timer(dev) as tb:
-                    banks[b] = taylor_scores(scoring_model, dense_head, scoring_views(images, remapped, idx, bx, occ["fill"], dev))
+                    banks[b] = taylor_scores(scoring_model, dense_head, scoring_views(src, lab, rows, bx, occ["fill"], dev))
                 result["calibration"]["bank_seconds"][b] = tb.elapsed
         del scoring_model
         if save_banks and banks:
@@ -326,10 +383,14 @@ def run_pruning(checkpoint, output, *, methods=METHODS, sparsities=(0.5,), cache
                     all_masks.update({f"{method}/{key}/{k}": np.packbits(v.cpu().numpy()) for k, v in masks.items()})
                 entry = {"masking_seconds": masking.elapsed,
                          "one_shot": evaluate(model, head, device_masks, f"{method}/{key}/one_shot")}
-                if bn_recal_images:
+                for s in bn_seeds:
                     recal = copy.deepcopy(model)
-                    entry["bn_recalibration"] = recalibrate_bn_(recal, images, recal_idx, cfg, seed, dev)
-                    entry["bn_recal"] = evaluate(recal.eval(), head, device_masks, f"{method}/{key}/bn_recal")
+                    info = recalibrate_bn_(recal, images, recal_idx[s], cfg, s, dev)
+                    evaluated = evaluate(recal.eval(), head, device_masks, f"{method}/{key}/{bn_stage(s)}")
+                    if s == seed:
+                        entry["bn_recalibration"], entry["bn_recal"] = info, evaluated
+                    else:
+                        entry.setdefault("bn_recal_draws", {})[bn_stage(s)] = {"bn_recalibration": info, **evaluated}
                     del recal
                 if ft_epochs:
                     ft_cfg = cfg
@@ -358,7 +419,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--output", required=True, help="New directory for results")
-    parser.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
+    parser.add_argument("--methods", nargs="+", default=list(METHODS), choices=ALL_METHODS,
+                        help="Defaults to the seven primary methods; add shuffled_taylor / noise_taylor as controls")
     parser.add_argument("--sparsity", dest="sparsities", type=float, nargs="+", default=[0.5])
     parser.add_argument("--cache-dir")
     parser.add_argument("--split-path")
@@ -378,6 +440,8 @@ def main():
     parser.add_argument("--no-save-masks", dest="save_masks", action="store_false")
     parser.add_argument("--bn-recal", dest="bn_recal_images", type=int,
                         help="Also evaluate each pruned model after re-estimating BatchNorm statistics on N images")
+    parser.add_argument("--bn-recal-draws", type=int, default=1,
+                        help="Repeat the BN refresh on this many independent draws of N images (first = original)")
     args = parser.parse_args()
     run_pruning(**vars(args))
     print(f"Saved {resolve(args.output) / 'result.json'}")

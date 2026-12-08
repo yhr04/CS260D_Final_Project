@@ -102,6 +102,77 @@ def test_paired_pruning_run_and_saved_results(tmp_path, monkeypatch):
         run_pruning(ckpt, dest, **kwargs)
 
 
+def test_randomized_images_keep_colours_but_not_layout():
+    from occprune.prune_run import randomized_images
+
+    images = np.random.default_rng(1).integers(0, 256, (6, 112, 112, 3), dtype=np.uint8)
+    idx = np.array([4, 1])
+    shuffled = randomized_images(images, idx, "shuffled", 42)
+    for k, i in enumerate(idx):
+        before, after = images[i].reshape(-1, 3), shuffled[k].reshape(-1, 3)
+        assert np.array_equal(np.unique(before, axis=0, return_counts=True)[1],
+                              np.unique(after, axis=0, return_counts=True)[1])   # same multiset of RGB triples
+        assert not np.array_equal(before, after)
+    assert np.array_equal(shuffled, randomized_images(images, idx, "shuffled", 42))
+    assert not np.array_equal(shuffled, randomized_images(images, idx, "shuffled", 43))
+    noise = randomized_images(images, idx, "noise", 42)
+    assert noise.dtype == np.uint8 and noise.shape == (2, 112, 112, 3)
+    assert np.allclose(noise[0].reshape(-1, 3).mean(0), images[4].reshape(-1, 3).mean(0), atol=3)
+
+
+def test_control_methods_and_repeated_bn_draws(tmp_path, monkeypatch):
+    monkeypatch.setattr(pipeline, "build_face_resnet18", BNFixtureBackbone)
+    cfg = load_config(overrides={
+        "model": {"embedding_dim": 4}, "occlusion": {"val_ratios": [0.1]},
+        "train": {"channels_last": False, "amp": "none", "batch_size": 4, "eval_batch_size": 4},
+        "data": {"num_workers": 0},
+    })
+    images = np.random.default_rng(42).integers(256, size=(20, 112, 112, 3), dtype=np.uint8)
+    np.save(tmp_path / "casia_112.npy", images)
+    np.save(tmp_path / "casia_labels.npy", np.repeat(np.arange(5), 4))
+    pairs, same = np.array([[12, 13], [12, 16], [16, 17], [13, 17]]), np.array([True, False, True, False])
+    split = tmp_path / "split.npz"
+    np.savez(split, val_pairs=pairs, val_issame=same, fold=np.repeat([0, 1], 2), holdout_ids=[3, 4], seed=42)
+    cond = pair_conditions(len(pairs), [0.1], [], dataset_seed(cfg["occlusion"]["val_seed"], "casia42"))
+    np.savez(tmp_path / "val_seed42_pair_occlusions.npz", square10=cond["square10"])
+    ckpt = tmp_path / "dense.pt"
+    net, head = BNFixtureBackbone(4), CosFaceHead(4, 3)
+    torch.save({"model": net.state_dict(), "head": head.state_dict(),
+                "meta": {"config": cfg, "mode": "aug", "seed": 42, "n_classes": 3,
+                         "split_sha256": hashlib.sha256(split.read_bytes()).hexdigest()}}, ckpt)
+    kwargs = dict(cache_dir=tmp_path, split_path=split, masks_dir=tmp_path, data_label="fixture", budget=4,
+                  sparsities=(0.5,), device="cpu", bn_recal_images=8, save_banks=False)
+    methods = ("magnitude", "clean_taylor", "shuffled_taylor", "noise_taylor")
+    run_pruning(ckpt, tmp_path / "draws", methods=methods, bn_recal_draws=3, **kwargs)
+    run_pruning(ckpt, tmp_path / "single", methods=("magnitude",), **kwargs)
+    result = json.loads((tmp_path / "draws" / "result.json").read_text())
+    single = json.loads((tmp_path / "single" / "result.json").read_text())
+    assert result["bn_recalibration"]["draw_seeds"] == [42, 1042, 2042]
+    assert set(result["dense_bn_recal_draws"]) == {"bn_recal_d1042", "bn_recal_d2042"}
+    for method in methods:
+        entry = result["methods"][method]
+        assert entry["backward_examples"] == (0 if method == "magnitude" else 4)
+        e = entry["sparsities"]["s0.5"]
+        assert set(e["bn_recal_draws"]) == {"bn_recal_d1042", "bn_recal_d2042"}
+    # the first draw reproduces a single-draw run exactly
+    first = result["methods"]["magnitude"]["sparsities"]["s0.5"]["bn_recal"]["metrics"]
+    assert first == single["methods"]["magnitude"]["sparsities"]["s0.5"]["bn_recal"]["metrics"]
+    with np.load(tmp_path / "draws" / "pair_similarities.npz") as saved:
+        assert "noise_taylor/s0.5/bn_recal_d2042/validation/clean" in saved.files
+    with pytest.raises(ValueError, match="extra draws"):
+        run_pruning(ckpt, tmp_path / "bad", methods=("magnitude",), bn_recal_draws=2,
+                    **{**kwargs, "bn_recal_images": 0})
+
+
+class BNFixtureBackbone(FixtureBackbone):
+    def __init__(self, embedding_dim, pretrained=False):
+        super().__init__(embedding_dim)
+        self.bn = nn.BatchNorm2d(4)
+
+    def forward(self, x):
+        return self.fc(self.bn(self.conv2(self.conv1(x).relu())).mean((2, 3)))
+
+
 def test_reject_split_with_correct_seed_but_different_identities(tmp_path):
     other = tmp_path / "different.npz"
     np.savez(other, seed=42, holdout_ids=[1, 2])

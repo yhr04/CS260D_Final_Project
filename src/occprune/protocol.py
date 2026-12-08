@@ -43,7 +43,7 @@ def load_fixed_conditions(path, expected):
 
 
 def verify_checkpoint_split(path, meta):
-    seed = int(meta["seed"])
+    seed = int(meta.get("split_seed", meta["seed"]))   # a replication checkpoint may reuse another seed's split
     digest = file_sha256(path)
     with np.load(path, allow_pickle=False) as z:
         split = dict(z)
