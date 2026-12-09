@@ -6,7 +6,7 @@ We ask whether **parameter importance estimated on both clean and synthetically 
 occluded-face verification accuracy better than conventional criteria (magnitude, clean-gradient Taylor) when a
 ResNet-18 face model is pruned to the same sparsity with the same gradient-scoring budget.
 
-[Final report (PDF, Appendix A covers the post-presentation follow-ups)](docs/CS260D_Final_Report.pdf) · [Three follow-up experiments](results/pruning/followups/README.md) · [Post-presentation follow-ups](results/pruning/post_presentation/README.md) · [Download the replication checkpoint and supplement](https://github.com/yhr04/CS260D_Final_Project/releases/tag/final-project-followups)
+[Final report (PDF; Appendix A covers the post-presentation follow-ups, Appendix B the implementation details)](docs/CS260D_Final_Report.pdf) · [Three follow-up experiments](results/pruning/followups/README.md) · [Post-presentation follow-ups](results/pruning/post_presentation/README.md) · [Download the replication checkpoint and supplement](https://github.com/yhr04/CS260D_Final_Project/releases/tag/final-project-followups)
 
 ## Results and notebooks
 
