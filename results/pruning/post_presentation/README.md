@@ -15,7 +15,7 @@ On LFW, the metric is verification accuracy averaged equally over the four held-
 | Does scoring with random images work as well as real photos? | No. Images with shuffled pixels or Gaussian noise give 59–62% one-shot at 50% sparsity, close to random pruning (57%), against 88% for clean photos and 94% for occluded photos. After a BN refresh they stay 3–6 points below Clean-Taylor up to 70% sparsity. |
 | Is the BN refresh stable across photo draws? | Yes. Across 5 independent draws of 2,048 photos, accuracy varies by at most 0.33 pp (SD) and 0.95 pp (range). Every ranking claim at 50–70% sparsity holds in all 15 (scoring seed × draw) cells. |
 | Do the conclusions hold on a second training run? | Yes. On the seed-43 checkpoint, Magnitude stays best and Occ-Taylor beats Clean-Taylor in every cell at 50–80% after the refresh. |
-| Do they hold on real masks and sunglasses? | Partly. Up to 50% sparsity, Magnitude stays within 1.2 AUC points of the unpruned model, and occluded photos beat clean photos for Taylor scoring on both masks and sunglasses. At 70% after the BN refresh, Clean-Taylor is ahead on masks. After one epoch of fine-tuning, the four fine-tuned methods are within 2.3 AUC points of the unpruned model. |
+| Do they hold on real masks and sunglasses? | Mostly, on both checkpoints. Magnitude is the best pruned model in almost every setting and stays within 1.5 AUC points of the unpruned model at 50%. Up to 50% sparsity, occluded photos beat clean photos for Taylor scoring, by up to 3.5 points on checkpoint 42 and under 1 point on checkpoint 43. At 70% after the BN refresh, Clean-Taylor is ahead on masks on checkpoint 42 but not on checkpoint 43. After one epoch of fine-tuning, the four fine-tuned methods are within 2.3 AUC points of the unpruned model. |
 
 ## 1. Random-image Taylor controls
 
@@ -99,7 +99,7 @@ The extension adds:
 - one epoch of fine-tuning at 70% for Magnitude, Clean-Taylor, Occ-Taylor and Condition-Max;
 - ROC AUC.
 
-All of this is on checkpoint 42 with scoring seeds 42–44, which gives 112 evaluated models. Pruning masks are computed exactly as in the LFW grid.
+All of this is run on both training checkpoints (42 and 43), each with scoring seeds 42–44, which gives 112 evaluated models per checkpoint. Pruning masks are computed exactly as in the LFW grid.
 
 **Restoring the photos.** The cohort is re-downloaded from the published URLs. 238 of 242 photos have the recorded source bytes. Only 28 of them decode to the recorded crop pixels, because the local libjpeg differs from the original one. The other 210 come from identical files but differ by decoder rounding.
 
@@ -113,7 +113,9 @@ Re-running the pilot's own models on the restored photos reproduces their simila
 
 ![ROF AUC on real masks and sunglasses for each method and setting](rof_auc.png)
 
-ROC AUC (%), real masks / real sunglasses, mean over scoring seeds 42–44 (Magnitude is deterministic and is run once):
+The figure shows checkpoint 42. ROC AUC (%), real masks / real sunglasses, mean over scoring seeds 42–44 (Magnitude is deterministic and is run once).
+
+Checkpoint 42:
 
 | Method | 50% one-shot | 50% BN | 70% one-shot | 70% BN | 70% fine-tuned |
 |---|---:|---:|---:|---:|---:|
@@ -128,24 +130,39 @@ ROC AUC (%), real masks / real sunglasses, mean over scoring seeds 42–44 (Magn
 | Shuffled-Taylor | 54.50 / 53.65 | 80.14 / 83.71 | 57.02 / 56.92 | 73.32 / 73.69 | |
 | Noise-Taylor | 53.84 / 56.31 | 82.89 / 87.27 | 52.11 / 53.37 | 71.98 / 75.27 | |
 
+Checkpoint 43:
+
+| Method | 50% one-shot | 50% BN | 70% one-shot | 70% BN | 70% fine-tuned |
+|---|---:|---:|---:|---:|---:|
+| Dense-Aug (unpruned) | 95.79 / 97.71 | | | | |
+| Random | 57.40 / 58.40 | 76.47 / 78.44 | 56.87 / 58.88 | 59.93 / 52.52 | |
+| Magnitude | **94.32 / 96.92** | **95.42 / 97.61** | **73.11 / 83.01** | **91.75 / 93.78** | **94.52 / 97.19** |
+| Clean-Taylor | 90.33 / 92.65 | 93.49 / 92.82 | 65.16 / 60.00 | 84.60 / 78.27 | 93.79 / 96.73 |
+| Occ-Taylor | 91.20 / 93.24 | 93.58 / 93.30 | 63.91 / 61.84 | 86.03 / 81.74 | 93.98 / 97.17 |
+| Mixed-Taylor | 91.24 / 92.64 | 93.31 / 93.37 | 64.97 / 60.65 | 85.09 / 80.36 | |
+| OAGP (α = 0.5) | 91.36 / 92.84 | 93.53 / 93.42 | 64.35 / 59.80 | 84.71 / 80.28 | |
+| Condition-Max | 91.86 / 93.47 | 93.64 / 94.08 | 63.58 / 60.70 | 85.56 / 81.62 | 93.98 / 97.16 |
+| Shuffled-Taylor | 56.57 / 65.58 | 82.81 / 88.19 | 57.17 / 54.46 | 75.26 / 78.00 | |
+| Noise-Taylor | 58.29 / 73.31 | 83.23 / 88.95 | 51.21 / 56.55 | 72.61 / 78.83 | |
+
 Occ-Taylor − Clean-Taylor AUC gap, per scoring seed (42 / 43 / 44):
 
-| Setting | Masks | Sunglasses |
-|---|---|---|
-| 50% one-shot | +1.9 / +0.9 / −0.4 | +3.8 / +6.3 / +0.6 |
-| 50% BN refresh | +1.6 / +1.8 / +1.8 | −0.1 / +2.2 / +0.9 |
-| 70% BN refresh | −3.8 / +0.3 / −3.2 | −0.7 / +4.4 / +4.7 |
-| 70% fine-tuned | +0.3 / +1.1 / +1.1 | +0.5 / +0.5 / −0.3 |
+| Setting | Ckpt 42 masks | Ckpt 42 sunglasses | Ckpt 43 masks | Ckpt 43 sunglasses |
+|---|---|---|---|---|
+| 50% one-shot | +1.9 / +0.9 / −0.4 | +3.8 / +6.3 / +0.6 | +1.8 / +0.3 / +0.4 | +0.3 / +1.7 / −0.2 |
+| 50% BN refresh | +1.6 / +1.8 / +1.8 | −0.1 / +2.1 / +0.9 | +0.5 / +0.1 / −0.4 | +0.3 / +1.0 / +0.2 |
+| 70% BN refresh | −3.8 / +0.3 / −3.2 | −0.7 / +4.4 / +4.7 | +1.6 / +2.5 / +0.2 | +3.4 / +6.4 / +0.6 |
+| 70% fine-tuned | +0.3 / +1.0 / +1.0 | +0.5 / +0.5 / −0.3 | +0.3 / −0.4 / +0.7 | +0.5 / +0.3 / +0.5 |
 
 What this shows:
 
-- **The LFW picture largely transfers to real occlusions.** Without fine-tuning, Magnitude is the best pruned model in every setting but one. On masks at 50% after the BN refresh, four Taylor variants are 0.1–0.3 AUC points ahead of it. At 50% it stays within 1.2 AUC points of the unpruned model on masks and within 0.4 on sunglasses.
-- **Occluded scoring photos help up to 50% sparsity.** On average, every occlusion-aware Taylor variant beats Clean-Taylor on both conditions at 50%, one-shot and after the BN refresh. The clearest gaps are sunglasses one-shot (+3.5 AUC for Occ-Taylor) and masks after the refresh (+1.7, positive for all three seeds).
-- **Real photos beat random images, as on LFW.** One-shot at 50%, both random-image controls are near chance (54–56 AUC). After the refresh they stay 8–11 points below Clean-Taylor on masks. On sunglasses the gap is smaller: Noise-Taylor's 87.3 is about 3 points behind Clean-Taylor's 90.0.
-- **A counter-example at 70% after the BN refresh.** On masks, Clean-Taylor (86.9) is ahead of Occ-Taylor (84.7), with two of three seeds below −3 points. On sunglasses, Occ-Taylor is ahead on average (+2.8), but one seed is negative. The training-time occlusion (gray squares) may not be a good stand-in for a mask at high sparsity. With 119 mask pairs from 35 people, the evidence is limited either way.
-- **One epoch of fine-tuning removes most differences.** At 70%, all four fine-tuned models reach 92.4–93.5 AUC on masks and 95.7–96.1 on sunglasses. That is within 2.3 and 1.2 points of the unpruned model. Occ-Taylor is still ahead of Clean-Taylor on masks for every seed (+0.8 on average), but the gap is small. This matches LFW, where all non-random fine-tuned models land within 0.2 pp of each other at 70%.
+- **The LFW picture largely transfers to real occlusions.** Without fine-tuning, Magnitude is the best pruned model in every setting on checkpoint 43, and in every setting but one on checkpoint 42 (on masks at 50% after the BN refresh, four Taylor variants are 0.1–0.3 AUC points ahead of it). At 50% it stays within 1.5 AUC points of the unpruned model on masks and within 0.8 on sunglasses, on both checkpoints.
+- **Occluded scoring photos help a little up to 50% sparsity.** At 50%, Occ-Taylor beats Clean-Taylor on average on both conditions, one-shot and after the BN refresh, on both checkpoints. The gaps are clearest on checkpoint 42 (sunglasses one-shot +3.5, masks after the refresh +1.7 with all three seeds positive). On checkpoint 43 they are under 1 AUC point, and Mixed-Taylor falls 0.01–0.2 below Clean-Taylor in two of the four cells.
+- **Real photos beat random images, as on LFW.** One-shot at 50%, both random-image controls are near chance on masks (54–58 AUC) on both checkpoints. On checkpoint 43, Noise-Taylor reaches 73.3 on sunglasses, still 19 points below Clean-Taylor. After the refresh at 50%, the controls stay 8–11 points below Clean-Taylor on masks and 3–6 points on sunglasses. At 70% after the refresh they are at least 9 points below every real-face Taylor variant on masks. On sunglasses, checkpoint 43's Noise-Taylor (78.8) is 0.6 above Clean-Taylor but below the other occlusion-aware variants.
+- **The 70% counter-example does not repeat on the second checkpoint.** On checkpoint 42 after the BN refresh, Clean-Taylor (86.9) is ahead of Occ-Taylor (84.7) on masks, with two of three seeds below −3 points. On checkpoint 43, Occ-Taylor is ahead on masks for all three seeds (+1.4 on average) and on sunglasses (+3.5). The checkpoint-42 result is therefore not a general failure of square-occlusion scoring on real masks, but the evidence (119 mask pairs from 35 people) is limited either way.
+- **One epoch of fine-tuning removes most differences.** At 70%, the four fine-tuned models reach 92.4–93.5 AUC on masks and 95.7–96.1 on sunglasses on checkpoint 42 (within 2.3 and 1.2 points of the unpruned model). On checkpoint 43 they reach 93.8–94.5 and 96.7–97.2 (within 2.0 and 1.0 points). Occ-Taylor's lead over Clean-Taylor on masks is +0.8 on checkpoint 42 and +0.2 on checkpoint 43. This matches LFW, where all non-random fine-tuned models land within 0.2 pp of each other at 70%.
 
-Limitations: the set covers 35 identities, uses one training checkpoint, and has fewer pairs than the pilot. The CASIA training data contains no real masks or sunglasses.
+Limitations: the set covers 35 identities, uses two training checkpoints, and has fewer pairs than the pilot. The CASIA training data contains no real masks or sunglasses.
 
 ## Reproduce
 
@@ -165,6 +182,7 @@ python scripts/summarize_bn_repeats.py --runs results/pruning/runs/bnrepeat_grid
 # 4. ROF: restore the frozen cohort (needs the ROF repository at c927509a in data/rof/upstream), then evaluate
 python scripts/rof_restore_relaxed.py data/rof/upstream data/rof/data results/pruning/followups/results/real_occlusion/cohort.csv
 python scripts/rof_extended.py run --checkpoint checkpoints/dense_aug_seed42.pt --output results/pruning/rof_extended --fine-tune
+python scripts/rof_extended.py run --checkpoint checkpoints/dense_aug_seed43.pt --output results/pruning/rof_extended --fine-tune
 python scripts/rof_extended.py summarize --output results/pruning/rof_extended
 
 python scripts/plot_post_presentation.py

@@ -115,7 +115,7 @@ def run(args):
     (out / "protocol.json").write_text(json.dumps({
         "restored_images": len(rof.ids), "pairs_kept": len(rof.pairs), "pairs_dropped": rof.dropped,
         "pairs_by_condition": {c: int((rof.cond == c).sum()) for c in CONDITIONS},
-        "bn_recal_images": args.bn_recal, "bn_recal_seed": seed,
+        "bn_recal_images": args.bn_recal, "bn_recal_seed": "checkpoint seed",
         "fine_tuning": {"epochs": 1, "lr": pcfg.get("ft_lr", 0.01), "warmup_steps": pcfg.get("ft_warmup_steps", 0)},
     }, indent=2))
 

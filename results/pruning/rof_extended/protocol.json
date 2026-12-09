@@ -8,7 +8,7 @@
     "sunglasses": 152
   },
   "bn_recal_images": 2048,
-  "bn_recal_seed": 42,
+  "bn_recal_seed": "checkpoint seed",
   "fine_tuning": {
     "epochs": 1,
     "lr": 0.01,

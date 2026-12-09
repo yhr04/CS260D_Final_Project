@@ -74,7 +74,7 @@ Project plan, experimental design and timeline: [`docs/PROJECT_PLAN.md`](docs/PR
 | Follow-up | Taylor scoring with shuffled pixels | [Three matched controls on LFW](results/pruning/followups/results/pixel_shuffle/summary.md) |
 | Follow-up | Dense-Aug training seeds 42 and 43 | [50% one-shot comparison, three scoring seeds per checkpoint](results/pruning/followups/results/training_seed/summary.csv) |
 | Follow-up | Random-image Taylor controls, BN refresh repeated over 5 photo draws, full 50–90% grid on the seed-43 checkpoint | [Post-presentation follow-ups](results/pruning/post_presentation/README.md) |
-| Follow-up | ROF real masks and sunglasses: 9 methods, 50% / 70%, one-shot, BN refresh and fine-tuning, with AUC | [Post-presentation follow-ups](results/pruning/post_presentation/README.md#4-real-occlusions-rof) |
+| Follow-up | ROF real masks and sunglasses: 9 methods, 50% / 70%, one-shot, BN refresh and fine-tuning, with AUC, on both checkpoints | [Post-presentation follow-ups](results/pruning/post_presentation/README.md#4-real-occlusions-rof) |
 | — | Further experiments | Multiple fine-tuning seeds, AgeDB / CALFW / CPLFW for pruned models, E9 (Wanda) |
 
 ## Dense baseline results (seed 42, LFW verification accuracy, %)
