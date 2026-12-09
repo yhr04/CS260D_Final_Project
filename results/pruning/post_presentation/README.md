@@ -6,7 +6,7 @@ After the in-class presentation the TA suggested three checks:
 2. repeat the **BatchNorm (BN) refresh** several times to see whether its effect is stable;
 3. test further on **real occlusions**.
 
-This page reports all three. The same Dense-Aug model and pruning pipeline as the final report are used: ResNet-18 + CosFace trained on CASIA-WebFace with random square occlusions, unstructured layerwise one-shot pruning of the 19 non-stem convolutions, 256 calibration photos per scoring bank, and scoring seeds 42–44.
+This page reports all three. The same Dense-Aug model and pruning pipeline as the final report are used: ResNet-18 + CosFace trained on CASIA-WebFace with random square occlusions, unstructured layerwise one-shot pruning of the 19 non-stem convolutions, 1,024 calibration photos per gradient method (two halves of 512), and scoring seeds 42–44.
 
 On LFW, the metric is verification accuracy averaged equally over the four held-out probe occlusions: eyes, mouth + nose, upper half and lower half. On the real-occlusion set (ROF), methods are compared mainly by ROC AUC.
 
@@ -19,7 +19,7 @@ On LFW, the metric is verification accuracy averaged equally over the four held-
 
 ## 1. Random-image Taylor controls
 
-Two controls are added to the seven pruning methods. Each is computed exactly like Clean-Taylor: same two 256-photo banks, same labels, same gradient criterion. Only the pixels change.
+Two controls are added to the seven pruning methods. Each is computed exactly like Clean-Taylor: same 1,024 CASIA photos (two halves of 512), same labels, same gradient criterion. Only the pixels change.
 
 - **Shuffled-Taylor:** each photo's pixel positions are randomly permuted, with the three RGB values of a pixel kept together. Colour statistics stay the same, but the face layout is destroyed.
 - **Noise-Taylor:** each photo is replaced with Gaussian noise that matches its per-channel mean and SD.
