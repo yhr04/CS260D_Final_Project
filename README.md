@@ -1,12 +1,22 @@
-# Occlusion-Aware Gradient Pruning for Robust Face Verification
+# Which Weights Preserve Face Verification Under Occlusion?
 
-UCLA CS 260D (Large-Scale Machine Learning), Fall 2026 — final project.
+**Ziyue Jiang · Ziqin Ma · Justin Zhou · Hongrui Yan**
+
+UCLA CS 260D (Large-Scale Machine Learning), Fall 2026 — final project
+
+**[Read the final report (PDF)](docs/CS260D_Final_Report.pdf)** — Appendix A covers the post-presentation follow-ups,
+Appendix B the implementation details.
+[Three follow-up experiments](results/pruning/followups/README.md) · [Post-presentation follow-ups](results/pruning/post_presentation/README.md) · [Download the replication checkpoint and supplement](https://github.com/yhr04/CS260D_Final_Project/releases/tag/final-project-followups)
 
 We ask whether **parameter importance estimated on both clean and synthetically occluded faces** preserves
 occluded-face verification accuracy better than conventional criteria (magnitude, clean-gradient Taylor) when a
-ResNet-18 face model is pruned to the same sparsity with the same gradient-scoring budget.
+ResNet-18 face model is pruned to the same sparsity with the same gradient-scoring budget. Our proposed rule,
+**Condition-Max**, keeps the larger of each weight's clean and occluded scores; we compare it with six other criteria.
+Condition-Max is called OAGP-max in the code and in older result files.
 
-[Final report (PDF; Appendix A covers the post-presentation follow-ups, Appendix B the implementation details)](docs/CS260D_Final_Report.pdf) · [Three follow-up experiments](results/pruning/followups/README.md) · [Post-presentation follow-ups](results/pruning/post_presentation/README.md) · [Download the replication checkpoint and supplement](https://github.com/yhr04/CS260D_Final_Project/releases/tag/final-project-followups)
+<p align="center">
+  <img src="figures/slides/pipeline.png" width="90%" alt="Pipeline: train a dense model, score weights on calibration photos, prune each layer, evaluate on occluded LFW pairs">
+</p>
 
 ## Results and notebooks
 
@@ -16,11 +26,11 @@ ResNet-18 face model is pruned to the same sparsity with the same gradient-scori
 | One-shot + BatchNorm recalibration, 50–90% | [How much of the collapse is stale BN statistics](results/pruning/bnrecal_grid/README.md) | [03 · Pruning runner and saved results](notebooks/03_pruning.ipynb) |
 | Pruning + 1 epoch of fine-tuning at 60% and 70% | [Recovery after fine-tuning](results/pruning/finetune_grid/README.md) | [03 · Pruning runner and saved results](notebooks/03_pruning.ipynb) |
 | OAGP fusion weight α | [α ∈ {0, 0.25, 0.5, 0.75, 1}, chosen on validation](results/pruning/alpha_sweep/README.md) | [03 · Pruning runner and saved results](notebooks/03_pruning.ipynb) |
-| Calibration photo selection for OAGP and OAGP-max | [Six selectors at 256, 512 and 1,024 photos](results/pruning/calibration_selection/README.md) | [04 · Explore results or rerun pruning](notebooks/04_calibration_selection.ipynb) |
+| Calibration photo selection for OAGP and Condition-Max | [Six selectors at 256, 512 and 1,024 photos](results/pruning/calibration_selection/README.md) | [04 · Explore results or rerun pruning](notebooks/04_calibration_selection.ipynb) |
 | Dense baselines | [Dense-Clean and Dense-Aug verification results](results/baseline_table_seed42.md) | [02 · Train and evaluate](notebooks/02_dense_baselines.ipynb) |
 
 Earlier 50% runs, kept for reference and superseded by the grids above:
-[one-shot Dense-Aug / Magnitude / OAGP / OAGP-max on Apple MPS](results/pruning/one_shot_seed42/README.md) and
+[one-shot Dense-Aug / Magnitude / OAGP / Condition-Max on Apple MPS](results/pruning/one_shot_seed42/README.md) and
 [Random at 50%](results/random50/lfw_summary.csv) ([notebook](notebooks/03_random_pruning.ipynb)).
 
 Notebook 04 opens the saved results without a GPU, weights or face images. To run pruning from the
@@ -28,6 +38,12 @@ checkpoint, follow the [environment setup](#environment), [download the data](#d
 with [01 · Data preparation](notebooks/01_data.ipynb) and get the [Dense-Aug weights](#trained-models).
 For implementation details, see the [pruning scores and masks](src/occprune/pruning.py),
 [calibration selectors](src/occprune/calibration_selection.py) and [default settings](configs/default.yaml).
+
+<p align="center">
+  <img src="figures/slides/oneshot_sparsity.png" width="90%" alt="One-shot pruning curves from 50% to 90% sparsity for Magnitude, Occ-Taylor, Condition-Max and OAGP">
+</p>
+<p align="center"><em>One-shot pruning without recovery: mean LFW accuracy (%) over four held-out facial occlusions,
+averaged over three scoring seeds. The unpruned Dense-Aug model reaches 95.66%.</em></p>
 
 **Main findings** (LFW, mean accuracy over four held-out facial occlusions, three scoring seeds; Dense-Aug 95.66%):
 
@@ -41,11 +57,11 @@ For implementation details, see the [pruning scores and masks](src/occprune/prun
    60–70% (Occ-Taylor 59.5 → 83.1% at 70%). Magnitude still leads at every sparsity (92.8% at 70%), and Occ-Taylor still
    beats Clean-Taylor by +2.8 to +6.3 pp at 50–80%.
 4. **Fine-tuning erases most differences.** At 60–70% sparsity all methods except Random recover to 95.0–95.4%.
-5. **Score fusion gives no consistent gain over Occ-Taylor.** OAGP-max beats α-weighted OAGP, validation picks α = 0.75–1
-   (mostly occluded), and OAGP-max ≈ Occ-Taylor. Clean and occluded importance are closely aligned (Spearman 0.96;
+5. **Score fusion gives no consistent gain over Occ-Taylor.** Condition-Max beats α-weighted OAGP, validation picks α = 0.75–1
+   (mostly occluded), and Condition-Max ≈ Occ-Taylor. Clean and occluded importance are closely aligned (Spearman 0.96;
    79–89% of kept weights shared).
 6. **Choosing calibration photos matters little.** At 50% sparsity the best of six coreset-style selectors (Sieve-Streaming)
-   gains only +0.41 / +0.09 pp over random photos for OAGP / OAGP-max, within seed variation.
+   gains only +0.41 / +0.09 pp over random photos for OAGP / Condition-Max, within seed variation.
 
 **Protocol** (as in the occluded-face-recognition literature, e.g. PDSN, FROM): train on **CASIA-WebFace**
 (112×112 aligned, 10.5K identities, 481K training images), test **face verification on LFW** (6000 pairs, standard
@@ -54,9 +70,15 @@ Test squares cover 10%, 30% or 50% of the image, with 10–30% used for training
 Four template-based regions are held out from training (eyes, mouth+nose, upper / lower half).
 AgeDB-30, CALFW and CPLFW are supplementary test sets.
 
+<p align="center">
+  <img src="figures/occlusion_conditions.png" width="90%" alt="LFW verification pairs: the first photo stays clean and the second receives each test occlusion">
+</p>
+<p align="center"><em>LFW test pairs: the first photo stays clean and the second receives each test condition.
+The eyes, mouth-and-nose, upper-half and lower-half masks are never used in training.</em></p>
+
 Project plan, experimental design and timeline: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) (Chinese).
 
-## Status
+## Experiment index
 
 | ID | Item | Status |
 |---|---|---|
@@ -178,7 +200,7 @@ tables and logs are in English for the report.
 ### Pruning runs
 
 The [pruning runner](src/occprune/prune_run.py) supports Random, Magnitude, Clean-Taylor, Occ-Taylor,
-Mixed-Taylor, OAGP and OAGP-max. It computes each score once and reuses it at every sparsity.
+Mixed-Taylor, OAGP and Condition-Max (`oagp_max` in the code). It computes each score once and reuses it at every sparsity.
 
 ```bash
 python -m occprune.prune_run --checkpoint checkpoints/dense_aug_seed42.pt --output results/pruning/runs/finetune_grid_score42 \
